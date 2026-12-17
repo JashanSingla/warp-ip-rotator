@@ -38,6 +38,15 @@ pub enum CommandKind {
     Stop,
     /// View or modify configuration
     Config(ConfigArgs),
+    /// Check for updates and install the latest release
+    Update(UpdateArgs),
+}
+
+#[derive(Args, Debug)]
+pub struct UpdateArgs {
+    /// Only check whether an update is available (do not install)
+    #[arg(long)]
+    pub check: bool,
 }
 
 #[derive(Args, Debug)]
@@ -80,6 +89,7 @@ pub fn run() -> Result<(), String> {
         CommandKind::Auto(args) => cmd_auto(args),
         CommandKind::Stop => cmd_stop(),
         CommandKind::Config(args) => cmd_config(args),
+        CommandKind::Update(args) => cmd_update(args),
     }
 }
 
@@ -380,6 +390,38 @@ fn cmd_stop() -> Result<(), String> {
             Ok(())
         }
     }
+}
+
+fn cmd_update(args: UpdateArgs) -> Result<(), String> {
+    let current = core::current_version().to_string();
+    let kind = core::detect_install_kind();
+    println!("WARP IP Rotator - Update");
+    println!("{}", "-".repeat(60));
+    print_kv("Current version", &format!("v{current}"));
+    print_kv("Install type", kind.label());
+
+    let release = core::fetch_latest_release()?;
+    let latest = core::normalize_version(&release.tag_name);
+    print_kv("Latest version", &format!("v{latest}"));
+
+    if !core::is_newer_version(&release.tag_name, &current) {
+        println!("Status:           Already up to date.");
+        return Ok(());
+    }
+
+    if args.check {
+        println!("Status:           Update available.");
+        if let Some(url) = release.html_url {
+            print_kv("Release", &url);
+        }
+        return Ok(());
+    }
+
+    println!("Status:           Update available. Downloading and installing...");
+    let msg = core::perform_update()?;
+    println!();
+    println!("{msg}");
+    Ok(())
 }
 
 fn cmd_config(args: ConfigArgs) -> Result<(), String> {

@@ -24,6 +24,7 @@ struct WarpWidget {
     interval_secs: u64,
     seconds_left: u64,
     is_changing: bool,
+    is_updating: bool,
     input_focused: bool,
     focus_handle: FocusHandle,
 }
@@ -73,13 +74,14 @@ impl WarpWidget {
             interval_secs: interval,
             seconds_left: interval,
             is_changing: false,
+            is_updating: false,
             input_focused: false,
             focus_handle,
         }
     }
 
     fn tick(&mut self, cx: &mut Context<Self>) {
-        if self.auto_rotate && !self.is_changing {
+        if self.auto_rotate && !self.is_changing && !self.is_updating {
             if self.seconds_left == 0 {
                 self.seconds_left = self.interval_secs.max(1);
                 self.trigger_rotation(cx, true);
@@ -107,7 +109,7 @@ impl WarpWidget {
     }
 
     fn trigger_rotation(&mut self, cx: &mut Context<Self>, from_auto: bool) {
-        if self.is_changing {
+        if self.is_changing || self.is_updating {
             return;
         }
         self.is_changing = true;
@@ -174,8 +176,34 @@ impl WarpWidget {
         cx.notify();
     }
 
+    fn check_for_updates(&mut self, cx: &mut Context<Self>) {
+        if self.is_updating || self.is_changing {
+            return;
+        }
+        self.is_updating = true;
+        self.status = "Checking for updates...".to_string();
+        cx.notify();
+
+        cx.spawn(async move |this, cx: &mut gpui::AsyncApp| {
+            let result = cx.background_spawn(async move { core::perform_update() }).await;
+            let _ = this.update(cx, |this, cx| {
+                this.is_updating = false;
+                match result {
+                    Ok(msg) => {
+                        this.status = msg;
+                    }
+                    Err(e) => {
+                        this.status = format!("Update failed: {e}");
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     fn refresh_ip(&mut self, cx: &mut Context<Self>) {
-        if self.is_changing {
+        if self.is_changing || self.is_updating {
             return;
         }
         let status_prev = self.status.clone();
@@ -299,15 +327,23 @@ impl Render for WarpWidget {
             self.interval_input.clone()
         };
 
+        let is_updating = self.is_updating;
         let auto_label = if auto_on { "Auto Rotate: ON" } else { "Auto Rotate: OFF" };
         let change_label = if is_changing { "Changing..." } else { "Change IP" };
+        let update_label = if is_updating { "Updating..." } else { "Update" };
 
-        let status_color = if status.contains("success") || status.contains("refreshed") || status == "Ready" {
+        let status_color = if status.contains("success")
+            || status.contains("refreshed")
+            || status.contains("Updated")
+            || status.contains("up to date")
+            || status == "Ready"
+        {
             rgb(0xd7fff7)
         } else if status.contains("fail")
             || status.contains("unchanged")
             || status.contains("Unavailable")
             || status.contains("Error")
+            || status.contains("Update failed")
         {
             rgb(0xffd2a8)
         } else {
@@ -484,6 +520,26 @@ impl Render for WarpWidget {
                                         div()
                                             .flex_shrink_0()
                                             .child(refresh_icon_button(cx)),
+                                    )
+                                    .child(
+                                        div()
+                                            .id("update-btn")
+                                            .text_xs()
+                                            .px(px(10.))
+                                            .py(px(5.))
+                                            .rounded(px(10.))
+                                            .bg(rgba(0xffffff14))
+                                            .border_1()
+                                            .border_color(rgba(0xffffff1f))
+                                            .hover(|s| s.bg(rgba(0xffffff24)).cursor_pointer())
+                                            .cursor(CursorStyle::PointingHand)
+                                            .on_mouse_up(
+                                                MouseButton::Left,
+                                                cx.listener(|this, _, _window, cx| {
+                                                    this.check_for_updates(cx);
+                                                }),
+                                            )
+                                            .child(update_label),
                                     ),
                             )
                             .child(

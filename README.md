@@ -21,6 +21,11 @@ It rotates your WARP egress IP by disconnecting/reconnecting `warp-cli`, then ve
   - Configurable interval (seconds)
   - Countdown/status visible in TUI and GUI
   - CLI `auto` mode supports interval and optional rotation count
+- **Built-in updater**
+  - `warp-ip-rotator update` checks GitHub releases and installs the latest version
+  - TUI: press `u` to update
+  - GUI: click `Update`
+  - Works for standalone binary, `.deb` installs, and AppImage (in-place update)
 - **3 interfaces, same core behavior**
   - `warp-ip-rotator` → TUI dashboard (default)
   - `warp-ip-rotator ...` → CLI subcommands
@@ -176,6 +181,8 @@ If no command is provided, the **TUI dashboard** opens.
 | `warp-ip-rotator auto` | Auto-rotate on interval (runs in foreground) |
 | `warp-ip-rotator stop` | Stop a running auto-rotation process (started by CLI auto mode) |
 | `warp-ip-rotator config` | View or update saved config |
+| `warp-ip-rotator update` | Check for updates and install latest GitHub release |
+| `warp-ip-rotator update --check` | Check only (no install) |
 
 ### CLI examples
 
@@ -209,6 +216,10 @@ warp-ip-rotator auto --interval 60 --quiet
 
 # Stop a running CLI auto-rotation process (from another terminal)
 warp-ip-rotator stop
+
+# Check/install updates
+warp-ip-rotator update --check
+warp-ip-rotator update
 ```
 
 ### Config commands
@@ -241,6 +252,7 @@ warp-ip-rotator
 - `c` — Change IP now
 - `a` — Toggle auto-rotate (when enabled, it starts an immediate rotation)
 - `r` — Refresh current IP / WARP status
+- `u` — Check and install latest update
 - `0-9` — Type interval (seconds)
 - `Enter` — Apply typed interval
 - `s` — Save interval to config
@@ -269,6 +281,7 @@ warp-ip-rotator gui
 - **Change IP** button (manual one-shot rotation)
 - **Auto Rotate** toggle (ON/OFF, color/state changes)
 - **Interval input (seconds)** + countdown label
+- **Update** button (checks GitHub releases and installs latest update)
 - **Status text** (ready / changing / success / unchanged / errors)
 - **Window controls**: minimize, maximize/zoom, close
 - **Draggable** custom titlebar area
@@ -296,4 +309,5 @@ Default config values:
 - If the proxy is not reachable or WARP is not connected, IP may show as `Unavailable`.
 - `warp-ip-rotator auto` runs in the foreground (stop with `Ctrl+C`, or `warp-ip-rotator stop` from another terminal).
 - GUI/TUI auto-rotate runs inside that running app process.
+- `warp-ip-rotator update` may need `sudo`/`pkexec` for system installs (e.g. `/usr/local/bin` or `.deb`).
 - The project currently targets Linux (the packaged release assets are Linux x86_64).

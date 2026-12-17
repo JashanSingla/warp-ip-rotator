@@ -24,6 +24,8 @@ enum Msg {
         status: String,
     },
     Error(String),
+    UpdateDone(String),
+    UpdateError(String),
 }
 
 struct AppState {
@@ -37,6 +39,7 @@ struct AppState {
     seconds_left: u64,
     interval_input: String,
     is_changing: bool,
+    is_updating: bool,
     should_quit: bool,
 }
 
@@ -49,12 +52,13 @@ impl AppState {
             ip: "Loading...".to_string(),
             warp: "Checking...".to_string(),
             status: "Ready".to_string(),
-            message: "Keys: c change | a auto | r refresh | type seconds + s save | ? help | q quit".to_string(),
+            message: "Keys: c change | a auto | r refresh | u update | type seconds + s save | ? help | q quit".to_string(),
             auto_on: false,
             interval_secs: interval,
             seconds_left: interval,
             interval_input: interval.to_string(),
             is_changing: false,
+            is_updating: false,
             should_quit: false,
         }
     }
@@ -137,13 +141,23 @@ fn run_loop(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>) -> Result<(),
                         app.seconds_left = app.interval_secs.max(1);
                     }
                 }
+                Msg::UpdateDone(msg) => {
+                    app.is_updating = false;
+                    app.status = "Update complete".to_string();
+                    app.message = msg;
+                }
+                Msg::UpdateError(e) => {
+                    app.is_updating = false;
+                    app.status = format!("Update failed: {e}");
+                    app.message = app.status.clone();
+                }
             }
         }
 
         // 1-second countdown tick
         if last_second.elapsed() >= Duration::from_secs(1) {
             last_second = Instant::now();
-            if app.auto_on && !app.is_changing {
+            if app.auto_on && !app.is_changing && !app.is_updating {
                 if app.seconds_left == 0 {
                     app.seconds_left = app.interval_secs.max(1);
                     start_rotation(&mut app, tx.clone(), true);
@@ -163,14 +177,19 @@ fn run_loop(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>) -> Result<(),
                             app.should_quit = true;
                         }
                         KeyCode::Char('r') => {
-                            if !app.is_changing {
+                            if !app.is_changing && !app.is_updating {
                                 app.status = "Refreshing...".to_string();
                                 spawn_refresh(tx.clone(), app.config.proxy.clone());
                             }
                         }
                         KeyCode::Char('c') => {
-                            if !app.is_changing {
+                            if !app.is_changing && !app.is_updating {
                                 start_rotation(&mut app, tx.clone(), false);
+                            }
+                        }
+                        KeyCode::Char('u') => {
+                            if !app.is_updating {
+                                start_update(&mut app, tx.clone());
                             }
                         }
                         KeyCode::Char('a') => {
@@ -230,7 +249,7 @@ fn run_loop(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>) -> Result<(),
                             }
                         }
                         KeyCode::Char('?') => {
-                            app.message = "c=change IP  a=toggle auto  r=refresh  0-9=type interval  Enter=apply  s=save config  q=quit".to_string();
+                            app.message = "c=change IP  a=toggle auto  r=refresh  u=update  0-9=type interval  Enter=apply  s=save config  q=quit".to_string();
                         }
                         _ => {}
                     }
@@ -269,8 +288,27 @@ fn spawn_refresh(tx: mpsc::Sender<Msg>, proxy: String) {
     });
 }
 
+fn start_update(app: &mut AppState, tx: mpsc::Sender<Msg>) {
+    if app.is_updating {
+        return;
+    }
+    app.is_updating = true;
+    app.status = "Checking for updates...".to_string();
+    app.message = "Checking latest GitHub release...".to_string();
+    thread::spawn(move || {
+        match core::perform_update() {
+            Ok(msg) => {
+                let _ = tx.send(Msg::UpdateDone(msg));
+            }
+            Err(e) => {
+                let _ = tx.send(Msg::UpdateError(e));
+            }
+        }
+    });
+}
+
 fn start_rotation(app: &mut AppState, tx: mpsc::Sender<Msg>, from_auto: bool) {
-    if app.is_changing {
+    if app.is_changing || app.is_updating {
         return;
     }
     app.is_changing = true;
@@ -361,7 +399,7 @@ fn ui(f: &mut Frame, app: &AppState) {
             Span::raw("  (type digits, Enter apply, s save)"),
         ]),
         Line::from(vec![Span::styled("Countdown:   ", Style::default().fg(Color::Gray)), Span::styled(countdown, Style::default().fg(Color::Magenta))]),
-        Line::from(vec![Span::styled("Busy:        ", Style::default().fg(Color::Gray)), Span::raw(if app.is_changing { "yes" } else { "no" })]),
+        Line::from(vec![Span::styled("Busy:        ", Style::default().fg(Color::Gray)), Span::raw(if app.is_changing { "rotating" } else if app.is_updating { "updating" } else { "no" })]),
     ])
     .block(Block::default().borders(Borders::ALL).title(" Auto Rotation "));
     f.render_widget(controls, chunks[2]);
@@ -387,6 +425,7 @@ fn ui(f: &mut Frame, app: &AppState) {
         Line::from("c  Change IP now"),
         Line::from("a  Toggle auto-rotate (immediate rotation when turned on)"),
         Line::from("r  Refresh current IP / WARP status"),
+        Line::from("u  Check & install latest update (GitHub release)"),
         Line::from("0-9 + Enter  Set interval seconds   |   s  Save interval to config"),
         Line::from("q / Esc  Quit"),
         Line::from(""),

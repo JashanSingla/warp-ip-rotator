@@ -361,8 +361,10 @@ impl Render for WarpWidget {
                     .border_color(rgba(0xffffff59))
                     .bg(rgba(0x24193b7a))
                     .overflow_hidden()
+                    .flex()
+                    .flex_col()
                     .child(
-                        // Title bar
+                        // Title bar (draggable area on left)
                         div()
                             .h(px(72.))
                             .px(px(22.))
@@ -374,12 +376,21 @@ impl Render for WarpWidget {
                             .bg(rgba(0xffffff10))
                             .child(
                                 div()
+                                    .id("titlebar-drag-area")
                                     .flex()
+                                    .flex_1()
                                     .items_center()
                                     .gap(px(12.))
+                                    .h_full()
+                                    .min_w(px(0.))
+                                    .cursor(CursorStyle::OpenHand)
+                                    .on_mouse_down(MouseButton::Left, cx.listener(|_, _, window, _cx| {
+                                        window.start_window_move();
+                                    }))
                                     .child(
                                         div()
                                             .size(px(40.))
+                                            .flex_shrink_0()
                                             .rounded_full()
                                             .bg(rgba(0xffffff1a))
                                             .border_1()
@@ -398,6 +409,8 @@ impl Render for WarpWidget {
                                             .text_lg()
                                             .font_weight(FontWeight::MEDIUM)
                                             .text_color(rgb(0xf7f2ff))
+                                            .overflow_hidden()
+                                            .whitespace_nowrap()
                                             .child("WARP IP ROTATOR"),
                                     ),
                             )
@@ -406,6 +419,7 @@ impl Render for WarpWidget {
                                     .flex()
                                     .items_center()
                                     .gap(px(10.))
+                                    .pl(px(12.))
                                     .child(window_control(
                                         "minimize",
                                         rgba(0xffffff1f),
@@ -418,7 +432,7 @@ impl Render for WarpWidget {
                                         rgba(0xffffff1f),
                                         rgba(0xffffff33),
                                         cx,
-                                        |_window, _cx| {},
+                                        |window, _cx| window.zoom_window(),
                                     ))
                                     .child(window_control(
                                         "close",
@@ -432,6 +446,10 @@ impl Render for WarpWidget {
                     .child(
                         // Content
                         div()
+                            .id("content")
+                            .flex_1()
+                            .min_h(px(0.))
+                            .overflow_y_scroll()
                             .px(px(28.))
                             .py(px(24.))
                             .flex()
@@ -443,10 +461,12 @@ impl Render for WarpWidget {
                                     .flex()
                                     .items_start()
                                     .gap(px(16.))
+                                    .flex_wrap()
                                     .child(
                                         div()
                                             .mt(px(4.))
                                             .size(px(34.))
+                                            .flex_shrink_0()
                                             .items_center()
                                             .justify_center()
                                             .child(wifi_icon()),
@@ -456,6 +476,8 @@ impl Render for WarpWidget {
                                             .flex()
                                             .flex_col()
                                             .gap(px(4.))
+                                            .flex_1()
+                                            .min_w(px(180.))
                                             .child(
                                                 div()
                                                     .text_sm()
@@ -467,11 +489,15 @@ impl Render for WarpWidget {
                                                     .text_2xl()
                                                     .font_weight(FontWeight::MEDIUM)
                                                     .text_color(rgb(0xffffff))
+                                                    .whitespace_normal()
                                                     .child(ip),
                                             ),
                                     )
-                                    .child(div().flex_1())
-                                    .child(refresh_icon_button(cx)),
+                                    .child(
+                                        div()
+                                            .flex_shrink_0()
+                                            .child(refresh_icon_button(cx)),
+                                    ),
                             )
                             .child(
                                 // Change IP button (pill glass)
@@ -547,40 +573,47 @@ impl Render for WarpWidget {
                                                     .child(auto_label),
                                             ),
                                     )
-                                    .child(div().text_sm().text_color(rgba(0xffffffb3)).child("every"))
                                     .child(
                                         div()
-                                            .id("interval-input")
-                                            .w(px(120.))
-                                            .h(px(56.))
-                                            .px(px(16.))
-                                            .rounded(px(22.))
-                                            .bg(rgba(0x17102b44))
-                                            .border_1()
-                                            .border_color(input_border)
                                             .flex()
                                             .items_center()
-                                            .cursor(CursorStyle::IBeam)
-                                            .on_mouse_up(
-                                                MouseButton::Left,
-                                                cx.listener(|this, _, window, cx| {
-                                                    this.input_focused = true;
-                                                    this.focus_handle.focus(window);
-                                                    cx.notify();
-                                                }),
-                                            )
+                                            .gap(px(10.))
+                                            .flex_wrap()
+                                            .child(div().text_sm().text_color(rgba(0xffffffb3)).child("every"))
                                             .child(
                                                 div()
-                                                    .text_lg()
-                                                    .text_color(if self.interval_input.is_empty() {
-                                                        rgba(0xffffff80)
-                                                    } else {
-                                                        rgb(0xffffff)
-                                                    })
-                                                    .child(interval_display),
-                                            ),
-                                    )
-                                    .child(div().text_sm().text_color(rgba(0xffffffb3)).child("sec")),
+                                                    .id("interval-input")
+                                                    .w(px(120.))
+                                                    .h(px(56.))
+                                                    .px(px(16.))
+                                                    .rounded(px(22.))
+                                                    .bg(rgba(0x17102b44))
+                                                    .border_1()
+                                                    .border_color(input_border)
+                                                    .flex()
+                                                    .items_center()
+                                                    .cursor(CursorStyle::IBeam)
+                                                    .on_mouse_up(
+                                                        MouseButton::Left,
+                                                        cx.listener(|this, _, window, cx| {
+                                                            this.input_focused = true;
+                                                            this.focus_handle.focus(window);
+                                                            cx.notify();
+                                                        }),
+                                                    )
+                                                    .child(
+                                                        div()
+                                                            .text_lg()
+                                                            .text_color(if self.interval_input.is_empty() {
+                                                                rgba(0xffffff80)
+                                                            } else {
+                                                                rgb(0xffffff)
+                                                            })
+                                                            .child(interval_display),
+                                                    ),
+                                            )
+                                            .child(div().text_sm().text_color(rgba(0xffffffb3)).child("sec")),
+                                    ),
                             )
                             .child(
                                 // Status area
@@ -662,8 +695,8 @@ pub fn run() {
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 titlebar: None,
-                window_min_size: Some(size(px(680.), px(420.))),
-                is_resizable: false,
+                window_min_size: Some(size(px(520.), px(360.))),
+                is_resizable: true,
                 window_background: WindowBackgroundAppearance::Transparent,
                 app_id: Some("warp-ip-rotator".to_string()),
                 ..Default::default()

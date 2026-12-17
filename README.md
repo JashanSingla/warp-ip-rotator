@@ -42,10 +42,18 @@ It rotates your WARP egress IP by disconnecting/reconnecting `warp-cli`, then ve
 
 ### Quick install (Linux x86_64) — recommended
 
-Installs the prebuilt binary (includes TUI/CLI, and GUI mode in the same binary):
+Installs the prebuilt binary (includes TUI/CLI, and GUI mode in the same binary).
 
+**One-line command:**
 ```bash
 curl -fsSL https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.2/warp-ip-rotator-v0.2.2-linux-x86_64.tar.gz | tar -xz -C /tmp && sudo install -m 755 /tmp/warp-ip-rotator-0.2.2-linux-x86_64/warp-ip-rotator /usr/local/bin/warp-ip-rotator
+```
+
+**Multi-line commands:**
+```bash
+curl -fsSL https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.2/warp-ip-rotator-v0.2.2-linux-x86_64.tar.gz -o /tmp/warp-ip-rotator.tar.gz
+tar -xzf /tmp/warp-ip-rotator.tar.gz -C /tmp
+sudo install -m 755 /tmp/warp-ip-rotator-0.2.2-linux-x86_64/warp-ip-rotator /usr/local/bin/warp-ip-rotator
 ```
 
 Run:
@@ -57,6 +65,13 @@ warp-ip-rotator
 ### Other install options
 
 **AppImage (portable, GUI launcher entry runs GUI mode):**
+
+One-line command:
+```bash
+curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.2/warp-ip-rotator-v0.2.2-x86_64.AppImage && chmod +x warp-ip-rotator-v0.2.2-x86_64.AppImage && ./warp-ip-rotator-v0.2.2-x86_64.AppImage
+```
+
+Multi-line commands:
 ```bash
 curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.2/warp-ip-rotator-v0.2.2-x86_64.AppImage
 chmod +x warp-ip-rotator-v0.2.2-x86_64.AppImage
@@ -64,19 +79,44 @@ chmod +x warp-ip-rotator-v0.2.2-x86_64.AppImage
 ```
 
 **Debian/Ubuntu (.deb):**
+
+One-line command:
+```bash
+curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.2/warp-ip-rotator_0.2.2_amd64.deb && sudo dpkg -i warp-ip-rotator_0.2.2_amd64.deb
+```
+
+Multi-line commands:
 ```bash
 curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.2/warp-ip-rotator_0.2.2_amd64.deb
 sudo dpkg -i warp-ip-rotator_0.2.2_amd64.deb
 ```
 
 **Build/install from source (Cargo):**
+
+One-line command:
 ```bash
 cargo install --git https://github.com/JashanSingla/warp-ip-rotator.git
 ```
 
+Multi-line commands:
+```bash
+git clone https://github.com/JashanSingla/warp-ip-rotator.git
+cd warp-ip-rotator
+cargo install --path .
+```
+
 **CLI/TUI-only build from source (no GPUI GUI dependency):**
+
+One-line command:
 ```bash
 cargo install --git https://github.com/JashanSingla/warp-ip-rotator.git --no-default-features
+```
+
+Multi-line commands:
+```bash
+git clone https://github.com/JashanSingla/warp-ip-rotator.git
+cd warp-ip-rotator
+cargo install --path . --no-default-features
 ```
 
 ## Releases

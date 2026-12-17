@@ -1,11 +1,20 @@
 use gpui::{
-    div, prelude::*, px, rgb, rgba, size, App, Application, Bounds, Context, CursorStyle,
-    FocusHandle, Focusable, FontWeight, KeyDownEvent, MouseButton, Render, Timer, Window,
-    WindowBackgroundAppearance, WindowBounds, WindowOptions,
+    div, img, prelude::*, px, rgb, rgba, size, App, Application, Bounds, Context, CursorStyle,
+    FocusHandle, Focusable, FontWeight, Image, ImageFormat, KeyDownEvent, MouseButton, Render,
+    Timer, Window, WindowBackgroundAppearance, WindowBounds, WindowOptions,
 };
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use crate::core;
+
+const LOGO_PNG: &[u8] = include_bytes!("../assets/warp.png");
+
+fn logo_image() -> Arc<Image> {
+    static LOGO: OnceLock<Arc<Image>> = OnceLock::new();
+    LOGO.get_or_init(|| Arc::new(Image::from_bytes(ImageFormat::Png, LOGO_PNG.to_vec())))
+        .clone()
+}
 
 struct WarpWidget {
     current_ip: String,
@@ -158,7 +167,6 @@ impl WarpWidget {
             self.sync_interval();
             self.seconds_left = self.interval_secs.max(1);
             self.status = format!("Auto-rotate ON (every {}s)", self.interval_secs);
-            // Kick off an immediate rotation so the user gets action right away.
             self.trigger_rotation(cx, true);
         } else {
             self.status = "Auto-rotate OFF".to_string();
@@ -247,6 +255,37 @@ impl Focusable for WarpWidget {
     }
 }
 
+fn wifi_icon() -> impl IntoElement {
+    div()
+        .size(px(28.))
+        .items_center()
+        .justify_center()
+        .text_color(rgba(0xffffffcc))
+        .text_xl()
+        .child("📶")
+}
+
+fn refresh_icon_button(cx: &mut Context<WarpWidget>) -> impl IntoElement {
+    div()
+        .id("refresh-ip")
+        .text_xs()
+        .px(px(10.))
+        .py(px(5.))
+        .rounded(px(10.))
+        .bg(rgba(0xffffff14))
+        .border_1()
+        .border_color(rgba(0xffffff1f))
+        .hover(|s| s.bg(rgba(0xffffff24)).cursor_pointer())
+        .cursor(CursorStyle::PointingHand)
+        .on_mouse_up(
+            MouseButton::Left,
+            cx.listener(|this, _, _window, cx| {
+                this.refresh_ip(cx);
+            }),
+        )
+        .child("Refresh")
+}
+
 impl Render for WarpWidget {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let ip = self.current_ip.clone();
@@ -260,20 +299,19 @@ impl Render for WarpWidget {
             self.interval_input.clone()
         };
 
-        let auto_bg = if auto_on { rgb(0x2f9e5f) } else { rgb(0x5a5f73) };
-        let auto_hover = if auto_on { rgb(0x38b26c) } else { rgb(0x6a7088) };
         let auto_label = if auto_on { "Auto Rotate: ON" } else { "Auto Rotate: OFF" };
-
-        let change_bg = if is_changing { rgb(0x3a3f52) } else { rgb(0x3a7bfd) };
-        let change_hover = if is_changing { rgb(0x3a3f52) } else { rgb(0x4a8aff) };
         let change_label = if is_changing { "Changing..." } else { "Change IP" };
 
-        let status_color = if status.contains("success") || status.contains("refreshed") {
-            rgb(0x8be28b)
-        } else if status.contains("fail") || status.contains("unchanged") || status.contains("Unavailable") || status.contains("Error") {
-            rgb(0xffb86b)
+        let status_color = if status.contains("success") || status.contains("refreshed") || status == "Ready" {
+            rgb(0xd7fff7)
+        } else if status.contains("fail")
+            || status.contains("unchanged")
+            || status.contains("Unavailable")
+            || status.contains("Error")
+        {
+            rgb(0xffd2a8)
         } else {
-            rgb(0xcfd6e6)
+            rgb(0xe8def8)
         };
 
         let timer_text = if auto_on {
@@ -282,8 +320,12 @@ impl Render for WarpWidget {
             format!("Timer idle ({}s)", self.interval_secs)
         };
 
-        let input_border = if self.input_focused { rgb(0x6ea8ff) } else { rgba(0xffffff33) };
+        let input_border = if self.input_focused { rgba(0xffffffaa) } else { rgba(0xffffff44) };
+        let auto_border = if auto_on { rgba(0xa0ffde99) } else { rgba(0xffffff44) };
+        let auto_bg = if auto_on { rgba(0x5bcdb055) } else { rgba(0xffffff24) };
+        let dot_color = if auto_on { rgb(0x8de0d1) } else { rgb(0xd6c7e8) };
 
+        // Liquid-glass inspired composition (from glassui.html), implemented in pure GPUI.
         div()
             .id("root")
             .track_focus(&self.focus_handle)
@@ -293,156 +335,334 @@ impl Render for WarpWidget {
                 }
             }))
             .size_full()
-            .flex()
-            .flex_col()
-            .p(px(14.))
-            .gap(px(10.))
-            .bg(rgba(0x141824dd))
-            .text_color(rgb(0xf3f5f8))
-            .rounded(px(18.))
-            .border_1()
-            .border_color(rgba(0xffffff2a))
+            .relative()
+            .overflow_hidden()
+            .bg(rgb(0x5a3f86)) // fallback base
             .child(
+                // Wallpaper layers
                 div()
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .child(
-                        div()
-                            .text_xs()
-                            .font_weight(FontWeight::BOLD)
-                            .text_color(rgb(0xaeb8cc))
-                            .child("WARP IP ROTATOR"),
-                    )
-                    .child(
-                        div()
-                            .id("refresh-ip")
-                            .text_xs()
-                            .px(px(8.))
-                            .py(px(4.))
-                            .rounded(px(8.))
-                            .bg(rgba(0xffffff14))
-                            .hover(|s| s.bg(rgba(0xffffff24)).cursor_pointer())
-                            .cursor(CursorStyle::PointingHand)
-                            .on_mouse_up(MouseButton::Left, cx.listener(|this, _, _window, cx| {
-                                this.refresh_ip(cx);
-                            }))
-                            .child("Refresh"),
-                    ),
+                    .absolute()
+                    .inset_0()
+                    .child(div().absolute().left(px(-40.)).top(px(-30.)).w(px(320.)).h(px(240.)).rounded_full().bg(rgba(0xffb9a6d8)))
+                    .child(div().absolute().right(px(-30.)).top(px(-20.)).w(px(300.)).h(px(220.)).rounded_full().bg(rgba(0x5b99ffe0)))
+                    .child(div().absolute().right(px(-20.)).bottom(px(-30.)).w(px(320.)).h(px(240.)).rounded_full().bg(rgba(0xff214fd8)))
+                    .child(div().absolute().left(px(-10.)).bottom(px(-40.)).w(px(340.)).h(px(260.)).rounded_full().bg(rgba(0x0074ffd8)))
+                    .child(div().absolute().left(px(-40.)).top(px(120.)).w(px(520.)).h(px(120.)).rounded_full().bg(rgba(0xff486ee0)))
+                    .child(div().absolute().left(px(-20.)).top(px(260.)).w(px(520.)).h(px(120.)).rounded_full().bg(rgba(0x3d89ffcc)))
+                    .child(div().absolute().right(px(-40.)).top(px(340.)).w(px(460.)).h(px(120.)).rounded_full().bg(rgba(0xff305fc2))),
             )
             .child(
+                // Main glass window
                 div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(2.))
-                    .child(div().text_xs().text_color(rgb(0x9aa6bf)).child("Current IPv6"))
+                    .absolute()
+                    .inset(px(10.))
+                    .rounded(px(34.))
+                    .border_1()
+                    .border_color(rgba(0xffffff59))
+                    .bg(rgba(0x24193b7a))
+                    .overflow_hidden()
                     .child(
+                        // Title bar
                         div()
-                            .text_sm()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(rgb(0xffffff))
-                            .child(ip),
-                    ),
-            )
-            .child(
-                div()
-                    .id("change-ip-btn")
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .h(px(34.))
-                    .rounded(px(10.))
-                    .bg(change_bg)
-                    .hover(|s| s.bg(change_hover).cursor_pointer())
-                    .cursor(CursorStyle::PointingHand)
-                    .text_sm()
-                    .font_weight(FontWeight::MEDIUM)
-                    .on_mouse_up(MouseButton::Left, cx.listener(|this, _, _window, cx| {
-                        this.trigger_rotation(cx, false);
-                    }))
-                    .child(change_label),
-            )
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(8.))
-                    .child(
-                        div()
-                            .id("auto-rotate-btn")
+                            .h(px(72.))
+                            .px(px(22.))
                             .flex()
                             .items_center()
-                            .justify_center()
-                            .px(px(12.))
-                            .h(px(32.))
-                            .rounded(px(10.))
-                            .bg(auto_bg)
-                            .hover(|s| s.bg(auto_hover).cursor_pointer())
-                            .cursor(CursorStyle::PointingHand)
-                            .text_xs()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .on_mouse_up(MouseButton::Left, cx.listener(|this, _, _window, cx| {
-                                this.toggle_auto_rotate(cx);
-                            }))
-                            .child(auto_label),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .gap(px(6.))
-                            .child(div().text_xs().text_color(rgb(0xaab4c8)).child("every"))
+                            .justify_between()
+                            .border_b_1()
+                            .border_color(rgba(0xffffff24))
+                            .bg(rgba(0xffffff10))
                             .child(
                                 div()
-                                    .id("interval-input")
                                     .flex()
                                     .items_center()
-                                    .w(px(72.))
-                                    .h(px(30.))
-                                    .px(px(8.))
-                                    .rounded(px(8.))
-                                    .bg(rgba(0x00000055))
-                                    .border_1()
-                                    .border_color(input_border)
-                                    .cursor(CursorStyle::IBeam)
-                                    .on_mouse_up(MouseButton::Left, cx.listener(|this, _, window, cx| {
-                                        this.input_focused = true;
-                                        this.focus_handle.focus(window);
-                                        cx.notify();
-                                    }))
+                                    .gap(px(12.))
                                     .child(
                                         div()
-                                            .text_xs()
-                                            .text_color(if self.interval_input.is_empty() {
-                                                rgb(0x7f889a)
-                                            } else {
-                                                rgb(0xf3f5f8)
-                                            })
-                                            .child(interval_display),
+                                            .size(px(40.))
+                                            .rounded_full()
+                                            .bg(rgba(0xffffff1a))
+                                            .border_1()
+                                            .border_color(rgba(0xffffff30))
+                                            .items_center()
+                                            .justify_center()
+                                            .overflow_hidden()
+                                            .child(
+                                                img(logo_image())
+                                                    .size(px(28.))
+                                                    .rounded_full(),
+                                            ),
+                                    )
+                                    .child(
+                                        div()
+                                            .text_lg()
+                                            .font_weight(FontWeight::MEDIUM)
+                                            .text_color(rgb(0xf7f2ff))
+                                            .child("WARP IP ROTATOR"),
                                     ),
                             )
-                            .child(div().text_xs().text_color(rgb(0xaab4c8)).child("sec")),
+                            .child(
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .gap(px(10.))
+                                    .child(window_control(
+                                        "minimize",
+                                        rgba(0xffffff1f),
+                                        rgba(0xffffff33),
+                                        cx,
+                                        |window, _cx| window.minimize_window(),
+                                    ))
+                                    .child(window_control(
+                                        "maximize",
+                                        rgba(0xffffff1f),
+                                        rgba(0xffffff33),
+                                        cx,
+                                        |_window, _cx| {},
+                                    ))
+                                    .child(window_control(
+                                        "close",
+                                        rgba(0xff4b642f),
+                                        rgba(0xff4b6460),
+                                        cx,
+                                        |window, _cx| window.remove_window(),
+                                    )),
+                            ),
+                    )
+                    .child(
+                        // Content
+                        div()
+                            .px(px(28.))
+                            .py(px(24.))
+                            .flex()
+                            .flex_col()
+                            .gap(px(22.))
+                            .child(
+                                // IP section
+                                div()
+                                    .flex()
+                                    .items_start()
+                                    .gap(px(16.))
+                                    .child(
+                                        div()
+                                            .mt(px(4.))
+                                            .size(px(34.))
+                                            .items_center()
+                                            .justify_center()
+                                            .child(wifi_icon()),
+                                    )
+                                    .child(
+                                        div()
+                                            .flex()
+                                            .flex_col()
+                                            .gap(px(4.))
+                                            .child(
+                                                div()
+                                                    .text_sm()
+                                                    .text_color(rgba(0xffffffb0))
+                                                    .child("Current IPv6"),
+                                            )
+                                            .child(
+                                                div()
+                                                    .text_2xl()
+                                                    .font_weight(FontWeight::MEDIUM)
+                                                    .text_color(rgb(0xffffff))
+                                                    .child(ip),
+                                            ),
+                                    )
+                                    .child(div().flex_1())
+                                    .child(refresh_icon_button(cx)),
+                            )
+                            .child(
+                                // Change IP button (pill glass)
+                                div()
+                                    .id("change-ip-btn")
+                                    .h(px(74.))
+                                    .w_full()
+                                    .rounded(px(40.))
+                                    .border_1()
+                                    .border_color(rgba(0xffffff78))
+                                    .bg(rgba(0x754a8f55))
+                                    .hover(|s| s.bg(rgba(0x8a5aa766)).cursor_pointer())
+                                    .cursor(CursorStyle::PointingHand)
+                                    .flex()
+                                    .items_center()
+                                    .justify_center()
+                                    .gap(px(14.))
+                                    .on_mouse_up(
+                                        MouseButton::Left,
+                                        cx.listener(|this, _, _window, cx| {
+                                            this.trigger_rotation(cx, false);
+                                        }),
+                                    )
+                                    .child(
+                                        div()
+                                            .text_2xl()
+                                            .text_color(rgb(0xffffff))
+                                            .child("↻"),
+                                    )
+                                    .child(
+                                        div()
+                                            .text_xl()
+                                            .font_weight(FontWeight::MEDIUM)
+                                            .text_color(rgb(0xffffff))
+                                            .child(change_label),
+                                    ),
+                            )
+                            .child(
+                                // Auto rotate row
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .gap(px(14.))
+                                    .flex_wrap()
+                                    .child(
+                                        div()
+                                            .id("auto-rotate-btn")
+                                            .h(px(56.))
+                                            .min_w(px(240.))
+                                            .px(px(22.))
+                                            .rounded(px(30.))
+                                            .border_1()
+                                            .border_color(auto_border)
+                                            .bg(auto_bg)
+                                            .hover(|s| s.bg(if auto_on { rgba(0x69d8ba66) } else { rgba(0xffffff33) }).cursor_pointer())
+                                            .cursor(CursorStyle::PointingHand)
+                                            .flex()
+                                            .items_center()
+                                            .justify_center()
+                                            .gap(px(10.))
+                                            .on_mouse_up(
+                                                MouseButton::Left,
+                                                cx.listener(|this, _, _window, cx| {
+                                                    this.toggle_auto_rotate(cx);
+                                                }),
+                                            )
+                                            .child(div().text_lg().child("⏱"))
+                                            .child(
+                                                div()
+                                                    .text_base()
+                                                    .font_weight(FontWeight::MEDIUM)
+                                                    .text_color(rgb(0xf8f5ff))
+                                                    .child(auto_label),
+                                            ),
+                                    )
+                                    .child(div().text_sm().text_color(rgba(0xffffffb3)).child("every"))
+                                    .child(
+                                        div()
+                                            .id("interval-input")
+                                            .w(px(120.))
+                                            .h(px(56.))
+                                            .px(px(16.))
+                                            .rounded(px(22.))
+                                            .bg(rgba(0x17102b44))
+                                            .border_1()
+                                            .border_color(input_border)
+                                            .flex()
+                                            .items_center()
+                                            .cursor(CursorStyle::IBeam)
+                                            .on_mouse_up(
+                                                MouseButton::Left,
+                                                cx.listener(|this, _, window, cx| {
+                                                    this.input_focused = true;
+                                                    this.focus_handle.focus(window);
+                                                    cx.notify();
+                                                }),
+                                            )
+                                            .child(
+                                                div()
+                                                    .text_lg()
+                                                    .text_color(if self.interval_input.is_empty() {
+                                                        rgba(0xffffff80)
+                                                    } else {
+                                                        rgb(0xffffff)
+                                                    })
+                                                    .child(interval_display),
+                                            ),
+                                    )
+                                    .child(div().text_sm().text_color(rgba(0xffffffb3)).child("sec")),
+                            )
+                            .child(
+                                // Status area
+                                div()
+                                    .flex()
+                                    .flex_col()
+                                    .gap(px(10.))
+                                    .pt(px(4.))
+                                    .child(
+                                        div()
+                                            .flex()
+                                            .items_center()
+                                            .gap(px(10.))
+                                            .child(div().text_sm().text_color(rgba(0xffffffaa)).child("⏳"))
+                                            .child(div().text_sm().text_color(rgba(0xffffffcc)).child(timer_text)),
+                                    )
+                                    .child(
+                                        div()
+                                            .flex()
+                                            .items_center()
+                                            .gap(px(10.))
+                                            .child(
+                                                div()
+                                                    .size(px(14.))
+                                                    .rounded_full()
+                                                    .bg(dot_color)
+                                                    .border_1()
+                                                    .border_color(rgba(0xffffff66)),
+                                            )
+                                            .child(div().text_sm().text_color(status_color).child(status)),
+                                    ),
+                            ),
                     ),
-            )
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(4.))
-                    .child(div().text_xs().text_color(rgb(0x9fd0ff)).child(timer_text))
-                    .child(div().text_xs().text_color(status_color).child(status)),
             )
     }
 }
 
+fn window_control(
+    symbol: &'static str,
+    bg: gpui::Rgba,
+    hover: gpui::Rgba,
+    cx: &mut Context<WarpWidget>,
+    on_click: impl Fn(&mut Window, &mut App) + 'static,
+) -> impl IntoElement {
+    let label = match symbol {
+        "minimize" => "—",
+        "maximize" => "□",
+        "close" => "×",
+        _ => "•",
+    };
+    let id = match symbol {
+        "minimize" => "window-control-minimize",
+        "maximize" => "window-control-maximize",
+        "close" => "window-control-close",
+        _ => "window-control-other",
+    };
+    div()
+        .id(id)
+        .size(px(34.))
+        .rounded_full()
+        .bg(bg)
+        .border_1()
+        .border_color(rgba(0xffffff2e))
+        .flex()
+        .items_center()
+        .justify_center()
+        .text_sm()
+        .text_color(rgba(0xffffffe0))
+        .hover(|s| s.bg(hover).cursor_pointer())
+        .cursor(CursorStyle::PointingHand)
+        .on_mouse_up(MouseButton::Left, cx.listener(move |_, _, window, cx| on_click(window, cx)))
+        .child(label)
+}
+
 pub fn run() {
     Application::new().run(|cx: &mut App| {
-        let bounds = Bounds::centered(None, size(px(360.), px(220.)), cx);
+        let bounds = Bounds::centered(None, size(px(760.), px(460.)), cx);
         cx.open_window(
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 titlebar: None,
-                window_min_size: Some(size(px(340.), px(210.))),
+                window_min_size: Some(size(px(680.), px(420.))),
                 is_resizable: false,
                 window_background: WindowBackgroundAppearance::Transparent,
                 app_id: Some("warp-ip-rotator".to_string()),

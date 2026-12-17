@@ -34,7 +34,6 @@ It rotates your WARP egress IP by disconnecting/reconnecting `warp-cli`, then ve
   - Saves default proxy/interval and last runtime state in `~/.config/warp-ip-rotator/`
 - **Desktop GUI details**
   - Pure Rust/GPUI (no HTML in the app)
-  - Uses `assets/warp.png` logo
   - Draggable title bar, resizable window, minimize/maximize(zoom)/close controls
 
 ## Installation

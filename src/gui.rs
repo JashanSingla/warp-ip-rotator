@@ -7,8 +7,6 @@ use std::time::Duration;
 
 use crate::core;
 
-const LOGO_PNG: &[u8] = include_bytes!("../assets/warp.png");
-
 
 // Monochrome glass tokens (mapped from newglassUI.html)
 fn fill() -> gpui::Rgba { rgba(0xffffff14) } // ~8%

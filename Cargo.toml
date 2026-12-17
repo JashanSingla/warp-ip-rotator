@@ -21,3 +21,6 @@ serde_json = "1"
 strip = true
 lto = "thin"
 codegen-units = 1
+
+
+

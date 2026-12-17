@@ -71,7 +71,7 @@ impl WarpWidget {
         let interval = config.interval_secs.max(1);
         Self {
             current_ip: "Checking...".to_string(),
-            status: "Ready".to_string(),
+            status: "Idle".to_string(),
             auto_rotate: false,
             interval_input: interval.to_string(),
             interval_secs: interval,
@@ -412,7 +412,7 @@ impl Render for WarpWidget {
                     .border_color(stroke())
                     // top highlight + shadow feel (GPUI has no inset shadow; use borders/layers)
                     .child(
-                        // Title bar (draggable)
+                        // Title bar (left side draggable, controls clickable)
                         div()
                             .id("titlebar")
                             .h(px(48.))
@@ -424,21 +424,23 @@ impl Render for WarpWidget {
                             .pr(px(12.))
                             .border_b_1()
                             .border_color(stroke())
-                            .cursor(CursorStyle::OpenHand)
-                            .on_mouse_down(MouseButton::Left, cx.listener(|_, _, window, _cx| {
-                                window.start_window_move();
-                            }))
                             .child(
                                 div()
+                                    .id("titlebar-drag")
                                     .flex()
+                                    .flex_1()
                                     .items_center()
                                     .gap(px(8.))
+                                    .h_full()
+                                    .cursor(CursorStyle::OpenHand)
+                                    .on_mouse_down(MouseButton::Left, cx.listener(|_, _, window, _cx| {
+                                        window.start_window_move();
+                                    }))
                                     .child(
                                         div()
                                             .size(px(6.))
                                             .rounded_full()
-                                            .bg(if dot_on { text_1() } else { text_3() })
-                                            .when(dot_on, |s| s.border_1().border_color(rgba(0xffffffaa))),
+                                            .bg(if dot_on { text_1() } else { text_3() }),
                                     )
                                     .child(
                                         div()
@@ -489,6 +491,7 @@ impl Render for WarpWidget {
                                             .text_size(px(15.))
                                             .font_family("monospace")
                                             .text_color(if is_changing { text_3() } else { text_1() })
+                                            .when(is_changing, |s| s.opacity(0.35))
                                             .whitespace_normal()
                                             .child(ip),
                                     ),

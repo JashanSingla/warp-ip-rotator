@@ -16,35 +16,56 @@ It rotates your WARP egress IP by disconnecting/reconnecting `warp-cli`, then ve
 2. **Change IP now** (one-shot rotation, retries until IP changes)
 3. **Auto-rotate** with configurable interval (seconds) + countdown/status
 
+## Installation
+
+### Quick install (Linux x86_64, TUI/CLI binary)
+
+```bash
+curl -fsSL https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.0/warp-ip-rotator-v0.2.0-linux-x86_64.tar.gz | tar -xz -C /tmp && sudo install -m 755 /tmp/warp-ip-rotator-0.2.0-linux-x86_64/warp-ip-rotator /usr/local/bin/warp-ip-rotator
+```
+
+Then run:
+
+```bash
+warp-ip-rotator
+```
+
+> This installs the same binary used for **TUI/CLI** (and also supports `warp-ip-rotator gui` if GUI runtime libs are present).
+
+### Other install options
+
+**AppImage (portable):**
+```bash
+curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.0/warp-ip-rotator-v0.2.0-x86_64.AppImage && chmod +x warp-ip-rotator-v0.2.0-x86_64.AppImage && ./warp-ip-rotator-v0.2.0-x86_64.AppImage
+```
+
+**Debian/Ubuntu (.deb):**
+```bash
+curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.0/warp-ip-rotator_0.2.0_amd64.deb && sudo dpkg -i warp-ip-rotator_0.2.0_amd64.deb
+```
+
+**Build from source (Cargo):**
+```bash
+cargo install --git https://github.com/JashanSingla/warp-ip-rotator.git
+```
+
+For a CLI/TUI-only build (no GPUI GUI dependency):
+
+```bash
+cargo install --git https://github.com/JashanSingla/warp-ip-rotator.git --no-default-features
+```
+
 ## Requirements
 
 - Linux (X11/Wayland desktop for GUI)
 - [Cloudflare WARP](https://developers.cloudflare.com/warp-client/) installed and configured (`warp-cli`)
 - `curl`
-- Common GUI runtime libs (for GUI build): `libxcb`, `libxkbcommon`, `libxkbcommon-x11` (usually already present)
-
-## Install
-
-### Option A: Download release assets
-Grab the latest release assets (`.AppImage`, `.deb`, `.tar.gz`) from GitHub Releases.
-
-### Option B: Build from source
-```bash
-# GUI + TUI + CLI (default)
-cargo build --release
-
-# CLI/TUI only (no GPUI dependency build)
-cargo build --release --no-default-features
-```
-
-Binary:
-```bash
-./target/release/warp-ip-rotator
-```
+- Common GUI runtime libs (for GUI mode): `libxcb`, `libxkbcommon`, `libxkbcommon-x11` (usually already present)
 
 ## Usage
 
 ### TUI (default)
+
 ```bash
 warp-ip-rotator
 # or
@@ -60,6 +81,7 @@ warp-ip-rotator dashboard
 - `q` / `Esc` — quit
 
 ### GUI
+
 ```bash
 warp-ip-rotator gui
 ```

@@ -2,6 +2,8 @@
 
 A lightweight Cloudflare WARP IP rotation tool for Linux with **three interfaces**:
 
+![WARP IP Rotator GUI](docs/screenshot.png)
+
 - **TUI dashboard** (default) — interactive terminal UI
 - **CLI** — scriptable commands for shells/automation
 - **GUI widget** — small glass-style desktop window (pure Rust/GPUI)

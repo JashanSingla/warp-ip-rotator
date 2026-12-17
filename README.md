@@ -43,7 +43,7 @@ It rotates your WARP egress IP by disconnecting/reconnecting `warp-cli`, then ve
 Installs the prebuilt binary (includes TUI/CLI, and GUI mode in the same binary):
 
 ```bash
-curl -fsSL https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.1/warp-ip-rotator-v0.2.1-linux-x86_64.tar.gz | tar -xz -C /tmp && sudo install -m 755 /tmp/warp-ip-rotator-0.2.1-linux-x86_64/warp-ip-rotator /usr/local/bin/warp-ip-rotator
+curl -fsSL https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.2/warp-ip-rotator-v0.2.2-linux-x86_64.tar.gz | tar -xz -C /tmp && sudo install -m 755 /tmp/warp-ip-rotator-0.2.2-linux-x86_64/warp-ip-rotator /usr/local/bin/warp-ip-rotator
 ```
 
 Run:
@@ -56,15 +56,15 @@ warp-ip-rotator
 
 **AppImage (portable, GUI launcher entry runs GUI mode):**
 ```bash
-curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.1/warp-ip-rotator-v0.2.1-x86_64.AppImage
-chmod +x warp-ip-rotator-v0.2.1-x86_64.AppImage
-./warp-ip-rotator-v0.2.1-x86_64.AppImage
+curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.2/warp-ip-rotator-v0.2.2-x86_64.AppImage
+chmod +x warp-ip-rotator-v0.2.2-x86_64.AppImage
+./warp-ip-rotator-v0.2.2-x86_64.AppImage
 ```
 
 **Debian/Ubuntu (.deb):**
 ```bash
-curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.1/warp-ip-rotator_0.2.1_amd64.deb
-sudo dpkg -i warp-ip-rotator_0.2.1_amd64.deb
+curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.2/warp-ip-rotator_0.2.2_amd64.deb
+sudo dpkg -i warp-ip-rotator_0.2.2_amd64.deb
 ```
 
 **Build/install from source (Cargo):**
@@ -79,13 +79,13 @@ cargo install --git https://github.com/JashanSingla/warp-ip-rotator.git --no-def
 
 ## Releases
 
-- Latest release: **v0.2.1** — https://github.com/JashanSingla/warp-ip-rotator/releases/tag/v0.2.1
+- Latest release: **v0.2.2** — https://github.com/JashanSingla/warp-ip-rotator/releases/tag/v0.2.2
 - All releases: https://github.com/JashanSingla/warp-ip-rotator/releases
 
-**v0.2.1 assets**
-- `warp-ip-rotator-v0.2.1-x86_64.AppImage` — portable AppImage
-- `warp-ip-rotator_0.2.1_amd64.deb` — Debian/Ubuntu package
-- `warp-ip-rotator-v0.2.1-linux-x86_64.tar.gz` — portable tarball (binary + desktop file + icon + README)
+**v0.2.2 assets**
+- `warp-ip-rotator-v0.2.2-x86_64.AppImage` — portable AppImage
+- `warp-ip-rotator_0.2.2_amd64.deb` — Debian/Ubuntu package
+- `warp-ip-rotator-v0.2.2-linux-x86_64.tar.gz` — portable tarball (binary + desktop file + icon + README)
 
 ## Dependencies
 

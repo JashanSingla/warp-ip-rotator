@@ -325,7 +325,7 @@ impl Render for WarpWidget {
         let auto_bg = if auto_on { rgba(0x5bcdb055) } else { rgba(0xffffff24) };
         let dot_color = if auto_on { rgb(0x8de0d1) } else { rgb(0xd6c7e8) };
 
-        // Liquid-glass inspired composition (from glassui.html), implemented in pure GPUI.
+        // Transparent blurred glass UI (no in-app wallpaper) so desktop shows through.
         div()
             .id("root")
             .track_focus(&self.focus_handle)
@@ -337,29 +337,16 @@ impl Render for WarpWidget {
             .size_full()
             .relative()
             .overflow_hidden()
-            .bg(rgb(0x5a3f86)) // fallback base
-            .child(
-                // Wallpaper layers
-                div()
-                    .absolute()
-                    .inset_0()
-                    .child(div().absolute().left(px(-40.)).top(px(-30.)).w(px(320.)).h(px(240.)).rounded_full().bg(rgba(0xffb9a6d8)))
-                    .child(div().absolute().right(px(-30.)).top(px(-20.)).w(px(300.)).h(px(220.)).rounded_full().bg(rgba(0x5b99ffe0)))
-                    .child(div().absolute().right(px(-20.)).bottom(px(-30.)).w(px(320.)).h(px(240.)).rounded_full().bg(rgba(0xff214fd8)))
-                    .child(div().absolute().left(px(-10.)).bottom(px(-40.)).w(px(340.)).h(px(260.)).rounded_full().bg(rgba(0x0074ffd8)))
-                    .child(div().absolute().left(px(-40.)).top(px(120.)).w(px(520.)).h(px(120.)).rounded_full().bg(rgba(0xff486ee0)))
-                    .child(div().absolute().left(px(-20.)).top(px(260.)).w(px(520.)).h(px(120.)).rounded_full().bg(rgba(0x3d89ffcc)))
-                    .child(div().absolute().right(px(-40.)).top(px(340.)).w(px(460.)).h(px(120.)).rounded_full().bg(rgba(0xff305fc2))),
-            )
+            .bg(rgba(0x00000000))
             .child(
                 // Main glass window
                 div()
                     .absolute()
-                    .inset(px(10.))
-                    .rounded(px(34.))
+                    .inset(px(0.))
+                    .rounded(px(28.))
                     .border_1()
-                    .border_color(rgba(0xffffff59))
-                    .bg(rgba(0x24193b7a))
+                    .border_color(rgba(0xffffff66))
+                    .bg(rgba(0x1a14284a))
                     .overflow_hidden()
                     .flex()
                     .flex_col()
@@ -373,7 +360,7 @@ impl Render for WarpWidget {
                             .justify_between()
                             .border_b_1()
                             .border_color(rgba(0xffffff24))
-                            .bg(rgba(0xffffff10))
+                            .bg(rgba(0xffffff12))
                             .child(
                                 div()
                                     .id("titlebar-drag-area")
@@ -697,7 +684,7 @@ pub fn run() {
                 titlebar: None,
                 window_min_size: Some(size(px(520.), px(360.))),
                 is_resizable: true,
-                window_background: WindowBackgroundAppearance::Transparent,
+                window_background: WindowBackgroundAppearance::Blurred,
                 app_id: Some("warp-ip-rotator".to_string()),
                 ..Default::default()
             },

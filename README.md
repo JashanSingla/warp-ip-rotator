@@ -21,7 +21,7 @@ It rotates your WARP egress IP by disconnecting/reconnecting `warp-cli`, then ve
 ### Quick install (Linux x86_64, TUI/CLI binary)
 
 ```bash
-curl -fsSL https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.0/warp-ip-rotator-v0.2.0-linux-x86_64.tar.gz | tar -xz -C /tmp && sudo install -m 755 /tmp/warp-ip-rotator-0.2.0-linux-x86_64/warp-ip-rotator /usr/local/bin/warp-ip-rotator
+curl -fsSL https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.1/warp-ip-rotator-v0.2.1-linux-x86_64.tar.gz | tar -xz -C /tmp && sudo install -m 755 /tmp/warp-ip-rotator-0.2.0-linux-x86_64/warp-ip-rotator /usr/local/bin/warp-ip-rotator
 ```
 
 Then run:
@@ -36,12 +36,12 @@ warp-ip-rotator
 
 **AppImage (portable):**
 ```bash
-curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.0/warp-ip-rotator-v0.2.0-x86_64.AppImage && chmod +x warp-ip-rotator-v0.2.0-x86_64.AppImage && ./warp-ip-rotator-v0.2.0-x86_64.AppImage
+curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.1/warp-ip-rotator-v0.2.1-x86_64.AppImage && chmod +x warp-ip-rotator-v0.2.1-x86_64.AppImage && ./warp-ip-rotator-v0.2.1-x86_64.AppImage
 ```
 
 **Debian/Ubuntu (.deb):**
 ```bash
-curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.0/warp-ip-rotator_0.2.0_amd64.deb && sudo dpkg -i warp-ip-rotator_0.2.0_amd64.deb
+curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.1/warp-ip-rotator_0.2.0_amd64.deb && sudo dpkg -i warp-ip-rotator_0.2.0_amd64.deb
 ```
 
 **Build from source (Cargo):**

@@ -8,14 +8,17 @@ use std::time::Duration;
 use crate::core;
 
 
-// Monochrome glass tokens (mapped from newglassUI.html)
-fn fill() -> gpui::Rgba { rgba(0xffffff14) } // ~8%
-fn fill_hover() -> gpui::Rgba { rgba(0xffffff26) } // ~15%
-fn fill_active() -> gpui::Rgba { rgba(0xffffff38) } // ~22%
-fn stroke() -> gpui::Rgba { rgba(0xffffff2e) } // ~18%
-fn text_1() -> gpui::Rgba { rgba(0xfffffff0) } // ~94%
-fn text_2() -> gpui::Rgba { rgba(0xffffff94) } // ~58%
-fn text_3() -> gpui::Rgba { rgba(0xffffff5c) } // ~36%
+// Monochrome glass tokens (mapped from newglassUI.html), tuned for readability.
+fn window_fill() -> gpui::Rgba { rgba(0x10131acc) } // darker translucent base for contrast
+fn panel_fill() -> gpui::Rgba { rgba(0xffffff1f) } // ~12%
+fn fill() -> gpui::Rgba { rgba(0xffffff1a) } // ~10%
+fn fill_hover() -> gpui::Rgba { rgba(0xffffff2e) } // ~18%
+fn fill_active() -> gpui::Rgba { rgba(0xffffff40) } // ~25%
+fn stroke() -> gpui::Rgba { rgba(0xffffff3d) } // ~24%
+fn stroke_hi() -> gpui::Rgba { rgba(0xffffff73) } // top highlight
+fn text_1() -> gpui::Rgba { rgba(0xfffffff5) } // ~96%
+fn text_2() -> gpui::Rgba { rgba(0xffffffb8) } // ~72%
+fn text_3() -> gpui::Rgba { rgba(0xffffff80) } // ~50%
 
 struct WarpWidget {
     current_ip: String,
@@ -354,7 +357,7 @@ impl Focusable for WarpWidget {
 fn glass_panel() -> gpui::Div {
     div()
         .rounded(px(16.))
-        .bg(fill())
+        .bg(panel_fill())
         .border_1()
         .border_color(stroke())
 }
@@ -465,9 +468,18 @@ impl Render for WarpWidget {
                     .flex_col()
                     .overflow_hidden()
                     .rounded(px(22.))
-                    .bg(fill())
+                    .bg(window_fill())
                     .border_1()
                     .border_color(stroke())
+                    .child(
+                        div()
+                            .absolute()
+                            .top_0()
+                            .left(px(22.))
+                            .right(px(22.))
+                            .h(px(1.))
+                            .bg(stroke_hi()),
+                    )
                     // top highlight + shadow feel (GPUI has no inset shadow; use borders/layers)
                     .child(
                         // Title bar (left side draggable, controls clickable)

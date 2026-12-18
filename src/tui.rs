@@ -1,5 +1,5 @@
 use crate::core::{self, Config};
-use crossterm::event::{self, Event, KeyCode, KeyEventKind};
+use crossterm::event::{self, DisableMouseCapture, EnableMouseCapture, Event, KeyCode, KeyEventKind, MouseEventKind};
 use crossterm::execute;
 use crossterm::terminal::{
     disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen,
@@ -45,6 +45,7 @@ struct AppState {
     is_installing_warp: bool,
     is_enabling_warp: bool,
     should_quit: bool,
+    help_area: Rect,
 }
 
 impl AppState {
@@ -66,6 +67,7 @@ impl AppState {
             is_installing_warp: false,
             is_enabling_warp: false,
             should_quit: false,
+            help_area: Rect::default(),
         }
     }
 }
@@ -73,14 +75,15 @@ impl AppState {
 pub fn run() -> Result<(), String> {
     enable_raw_mode().map_err(|e| format!("failed to enable raw mode: {e}"))?;
     let mut out = stdout();
-    execute!(out, EnterAlternateScreen).map_err(|e| format!("failed to enter alt screen: {e}"))?;
+    execute!(out, EnterAlternateScreen, EnableMouseCapture)
+        .map_err(|e| format!("failed to enter alt screen: {e}"))?;
     let backend = CrosstermBackend::new(out);
     let mut terminal = Terminal::new(backend).map_err(|e| format!("failed to create terminal: {e}"))?;
 
     let result = run_loop(&mut terminal);
 
     let _ = disable_raw_mode();
-    let _ = execute!(terminal.backend_mut(), LeaveAlternateScreen);
+    let _ = execute!(terminal.backend_mut(), LeaveAlternateScreen, DisableMouseCapture);
     let _ = terminal.show_cursor();
     result
 }
@@ -98,7 +101,7 @@ fn run_loop(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>) -> Result<(),
     loop {
         if last_draw.elapsed() >= tick_rate {
             terminal
-                .draw(|f| ui(f, &app))
+                .draw(|f| ui(f, &mut app))
                 .map_err(|e| format!("draw failed: {e}"))?;
             last_draw = Instant::now();
         }
@@ -190,8 +193,8 @@ fn run_loop(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>) -> Result<(),
         // Input
         let timeout = Duration::from_millis(50);
         if event::poll(timeout).map_err(|e| format!("event poll failed: {e}"))? {
-            if let Event::Key(key) = event::read().map_err(|e| format!("event read failed: {e}"))? {
-                if key.kind == KeyEventKind::Press {
+            match event::read().map_err(|e| format!("event read failed: {e}"))? {
+                Event::Key(key) if key.kind == KeyEventKind::Press => {
                     match key.code {
                         KeyCode::Char('q') | KeyCode::Esc => {
                             app.should_quit = true;
@@ -284,6 +287,15 @@ fn run_loop(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>) -> Result<(),
                         _ => {}
                     }
                 }
+                Event::Mouse(m) => {
+                    if let MouseEventKind::Moved = m.kind {
+                        let msg = hover_message(&app, m.column, m.row);
+                        if let Some(msg) = msg {
+                            app.message = msg.to_string();
+                        }
+                    }
+                }
+                _ => {}
             }
         }
 
@@ -409,7 +421,28 @@ fn start_rotation(app: &mut AppState, tx: mpsc::Sender<Msg>, from_auto: bool) {
     });
 }
 
-fn ui(f: &mut Frame, app: &AppState) {
+fn hover_message(_app: &AppState, col: u16, row: u16) -> Option<&'static str> {
+    // Help panel is rendered last and sits at bottom; use row-based hints (stable with wrapping).
+    // Map by visible control lines in the help panel.
+    let h = _app.help_area;
+    if h.width == 0 || h.height == 0 || row < h.y || row >= h.y + h.height || col < h.x || col >= h.x + h.width {
+        return None;
+    }
+    let rel = row.saturating_sub(h.y + 1); // inside border
+    match rel {
+        0 => Some("Change IP now (runs WARP rotate once)"),
+        1 => Some("Toggle auto-rotate (rotates immediately when enabled)"),
+        2 => Some("Refresh current IP and WARP status"),
+        3 => Some("Check and install latest app update"),
+        4 => Some("Enable and start warp-svc (systemctl enable --now warp-svc)"),
+        5 => Some("Install Cloudflare WARP, register, and configure proxy 127.0.0.1:40000"),
+        6 => Some("Type interval seconds, Enter to apply, s to save config"),
+        7 => Some("Quit the TUI dashboard"),
+        _ => None,
+    }
+}
+
+fn ui(f: &mut Frame, app: &mut AppState) {
     let chunks = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
@@ -500,6 +533,7 @@ fn ui(f: &mut Frame, app: &AppState) {
         Line::from(vec![Span::styled("Message: ", Style::default().fg(Color::Gray)), Span::raw(&app.message)]),
     ])
     .wrap(Wrap { trim: true })
-    .block(Block::default().borders(Borders::ALL).title(" Controls "));
+    .block(Block::default().borders(Borders::ALL).title(" Controls (hover a line for details) "));
+    app.help_area = chunks[4];
     f.render_widget(help, chunks[4]);
 }

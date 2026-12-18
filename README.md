@@ -1,6 +1,6 @@
 # WARP IP Rotator
 
-A lightweight Cloudflare WARP IP rotation tool for Linux with **three interfaces**:
+A lightweight Cloudflare WARP IP rotation tool for Linux:
 
 ![WARP IP Rotator GUI](docs/screenshot.png)
 
@@ -28,106 +28,165 @@ It rotates your WARP egress IP by disconnecting/reconnecting `warp-cli`, then ve
   - TUI: press `u` to update
   - GUI: click `Update`
   - Works for standalone binary, `.deb` installs, and AppImage (in-place update)
-- **3 interfaces, same core behavior**
-  - `warp-ip-rotator` → TUI dashboard (default)
-  - `warp-ip-rotator ...` → CLI subcommands
-  - `warp-ip-rotator gui` → desktop GUI widget
+- **Split binaries, shared core/config**
+  - `warp-ip-rotator` → CLI+TUI binary (TUI dashboard default, same CLI commands)
+  - `warp-ip-rotator-desktop` → Desktop GUI binary (GUI only)
 - **Persistent config/state**
   - Saves default proxy/interval and last runtime state in `~/.config/warp-ip-rotator/`
-- **Desktop GUI details**
+- **Desktop GUI details (`warp-ip-rotator-desktop`)**
   - Pure Rust/GPUI (no HTML in the app)
+  - GUI-only binary/package (never opens TUI)
   - Draggable title bar, resizable window, minimize/maximize(zoom)/close controls
 
 ## Installation
 
-### Quick install (Linux x86_64) — recommended
+> Linux-only release assets follow the exact naming below. GUI packages open GUI only. CLI+TUI packages contain one terminal executable (`warp-ip-rotator`).
+> Releases are built by GitHub Actions and published with `SHA256SUMS`.
 
-Installs the prebuilt binary (includes TUI/CLI, and GUI mode in the same binary).
+### Desktop GUI (primary download) — GUI only
 
-**One-line command:**
-```bash
-curl -fsSL https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.4/warp-ip-rotator-v0.2.4-linux-x86_64.tar.gz | tar -xz -C /tmp && sudo install -m 755 /tmp/warp-ip-rotator-0.2.4-linux-x86_64/warp-ip-rotator /usr/local/bin/warp-ip-rotator
-```
-
-**Multi-line commands:**
-```bash
-curl -fsSL https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.4/warp-ip-rotator-v0.2.4-linux-x86_64.tar.gz -o /tmp/warp-ip-rotator.tar.gz
-tar -xzf /tmp/warp-ip-rotator.tar.gz -C /tmp
-sudo install -m 755 /tmp/warp-ip-rotator-0.2.4-linux-x86_64/warp-ip-rotator /usr/local/bin/warp-ip-rotator
-```
-
-Run:
-
-```bash
-warp-ip-rotator
-```
-
-### Other install options
-
-**AppImage (portable, GUI launcher entry runs GUI mode):**
-
+#### `warp-ip-rotator-desktop-linux-x86_64.AppImage` (x86_64, runner: `ubuntu-24.04`)
 One-line command:
 ```bash
-curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.4/warp-ip-rotator-v0.2.4-x86_64.AppImage && chmod +x warp-ip-rotator-v0.2.4-x86_64.AppImage && ./warp-ip-rotator-v0.2.4-x86_64.AppImage
+curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/latest/download/warp-ip-rotator-desktop-linux-x86_64.AppImage && chmod +x warp-ip-rotator-desktop-linux-x86_64.AppImage && ./warp-ip-rotator-desktop-linux-x86_64.AppImage
 ```
-
 Multi-line commands:
 ```bash
-curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.4/warp-ip-rotator-v0.2.4-x86_64.AppImage
-chmod +x warp-ip-rotator-v0.2.4-x86_64.AppImage
-./warp-ip-rotator-v0.2.4-x86_64.AppImage
+curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/latest/download/warp-ip-rotator-desktop-linux-x86_64.AppImage
+chmod +x warp-ip-rotator-desktop-linux-x86_64.AppImage
+./warp-ip-rotator-desktop-linux-x86_64.AppImage
 ```
 
-**Debian/Ubuntu (.deb):**
-
+#### `warp-ip-rotator-desktop-linux-arm64.AppImage` (arm64, runner: `ubuntu-24.04-arm`)
 One-line command:
 ```bash
-curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.4/warp-ip-rotator_0.2.4_amd64.deb && sudo dpkg -i warp-ip-rotator_0.2.4_amd64.deb
+curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/latest/download/warp-ip-rotator-desktop-linux-arm64.AppImage && chmod +x warp-ip-rotator-desktop-linux-arm64.AppImage && ./warp-ip-rotator-desktop-linux-arm64.AppImage
 ```
-
 Multi-line commands:
 ```bash
-curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.4/warp-ip-rotator_0.2.4_amd64.deb
-sudo dpkg -i warp-ip-rotator_0.2.4_amd64.deb
+curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/latest/download/warp-ip-rotator-desktop-linux-arm64.AppImage
+chmod +x warp-ip-rotator-desktop-linux-arm64.AppImage
+./warp-ip-rotator-desktop-linux-arm64.AppImage
 ```
 
-**Build/install from source (Cargo):**
-
+#### `warp-ip-rotator-desktop-linux-amd64.deb` (amd64, runner: `ubuntu-24.04`)
 One-line command:
 ```bash
-cargo install --git https://github.com/JashanSingla/warp-ip-rotator.git
+curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/latest/download/warp-ip-rotator-desktop-linux-amd64.deb && sudo dpkg -i warp-ip-rotator-desktop-linux-amd64.deb
 ```
-
 Multi-line commands:
 ```bash
-git clone https://github.com/JashanSingla/warp-ip-rotator.git
-cd warp-ip-rotator
-cargo install --path .
+curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/latest/download/warp-ip-rotator-desktop-linux-amd64.deb
+sudo dpkg -i warp-ip-rotator-desktop-linux-amd64.deb
 ```
+Run (GUI): launch **WARP IP Rotator** from app menu, or `warp-ip-rotator-desktop`
 
-**CLI/TUI-only build from source (no GPUI GUI dependency):**
-
+#### `warp-ip-rotator-desktop-linux-arm64.deb` (arm64, runner: `ubuntu-24.04-arm`)
 One-line command:
 ```bash
-cargo install --git https://github.com/JashanSingla/warp-ip-rotator.git --no-default-features
+curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/latest/download/warp-ip-rotator-desktop-linux-arm64.deb && sudo dpkg -i warp-ip-rotator-desktop-linux-arm64.deb
 ```
-
 Multi-line commands:
 ```bash
-git clone https://github.com/JashanSingla/warp-ip-rotator.git
-cd warp-ip-rotator
-cargo install --path . --no-default-features
+curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/latest/download/warp-ip-rotator-desktop-linux-arm64.deb
+sudo dpkg -i warp-ip-rotator-desktop-linux-arm64.deb
+```
+Run (GUI): launch **WARP IP Rotator** from app menu, or `warp-ip-rotator-desktop`
+
+#### `warp-ip-rotator-desktop-linux-x86_64.rpm` (x86_64, runner: `ubuntu-24.04`)
+One-line command:
+```bash
+curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/latest/download/warp-ip-rotator-desktop-linux-x86_64.rpm && sudo rpm -Uvh ./warp-ip-rotator-desktop-linux-x86_64.rpm
+```
+Multi-line commands:
+```bash
+curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/latest/download/warp-ip-rotator-desktop-linux-x86_64.rpm
+sudo rpm -Uvh ./warp-ip-rotator-desktop-linux-x86_64.rpm
+```
+Run (GUI): launch **WARP IP Rotator** from app menu, or `warp-ip-rotator-desktop`
+
+#### `warp-ip-rotator-desktop-linux-aarch64.rpm` (aarch64, runner: `ubuntu-24.04-arm`)
+One-line command:
+```bash
+curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/latest/download/warp-ip-rotator-desktop-linux-aarch64.rpm && sudo rpm -Uvh ./warp-ip-rotator-desktop-linux-aarch64.rpm
+```
+Multi-line commands:
+```bash
+curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/latest/download/warp-ip-rotator-desktop-linux-aarch64.rpm
+sudo rpm -Uvh ./warp-ip-rotator-desktop-linux-aarch64.rpm
+```
+Run (GUI): launch **WARP IP Rotator** from app menu, or `warp-ip-rotator-desktop`
+
+### CLI + TUI (terminal package) — one executable (`warp-ip-rotator`)
+
+#### `warp-ip-rotator-linux-x64.tar.gz` (x64, runner: `ubuntu-24.04`)
+One-line command:
+```bash
+curl -fsSL https://github.com/JashanSingla/warp-ip-rotator/releases/latest/download/warp-ip-rotator-linux-x64.tar.gz | tar -xz && ./warp-ip-rotator
+```
+Multi-line commands:
+```bash
+curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/latest/download/warp-ip-rotator-linux-x64.tar.gz
+tar -xzf warp-ip-rotator-linux-x64.tar.gz
+cd warp-ip-rotator-linux-x64
+./warp-ip-rotator          # TUI (default)
+./warp-ip-rotator status   # CLI example
+```
+
+#### `warp-ip-rotator-linux-x64-baseline.tar.gz` (x64 baseline / older CPUs, runner: `ubuntu-24.04`)
+One-line command:
+```bash
+curl -fsSL https://github.com/JashanSingla/warp-ip-rotator/releases/latest/download/warp-ip-rotator-linux-x64-baseline.tar.gz | tar -xz && ./warp-ip-rotator
+```
+Multi-line commands:
+```bash
+curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/latest/download/warp-ip-rotator-linux-x64-baseline.tar.gz
+tar -xzf warp-ip-rotator-linux-x64-baseline.tar.gz
+cd warp-ip-rotator-linux-x64-baseline
+./warp-ip-rotator          # TUI (default)
+./warp-ip-rotator status   # CLI example
+```
+
+#### `warp-ip-rotator-linux-arm64.tar.gz` (arm64, runner: `ubuntu-24.04-arm`)
+One-line command:
+```bash
+curl -fsSL https://github.com/JashanSingla/warp-ip-rotator/releases/latest/download/warp-ip-rotator-linux-arm64.tar.gz | tar -xz && ./warp-ip-rotator
+```
+Multi-line commands:
+```bash
+curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/latest/download/warp-ip-rotator-linux-arm64.tar.gz
+tar -xzf warp-ip-rotator-linux-arm64.tar.gz
+cd warp-ip-rotator-linux-arm64
+./warp-ip-rotator          # TUI (default)
+./warp-ip-rotator status   # CLI example
+```
+
+### Build from source
+
+```bash
+# CLI + TUI
+cargo build --release --no-default-features --features cli --bin warp-ip-rotator
+
+# Desktop GUI (GUI only)
+cargo build --release --no-default-features --features gui --bin warp-ip-rotator-desktop
 ```
 
 ## Releases
 
-- Latest release: **v0.2.4** — https://github.com/JashanSingla/warp-ip-rotator/releases/tag/v0.2.4
-- All releases: https://github.com/JashanSingla/warp-ip-rotator/releases
+- Releases: https://github.com/JashanSingla/warp-ip-rotator/releases
+- Publish only architectures/formats that CI actually builds and tests.
+- Each release includes `SHA256SUMS` for published assets.
 
-**v0.2.4 assets**
-- `warp-ip-rotator-v0.2.4-x86_64.AppImage` — portable AppImage
-- `warp-ip-rotator_0.2.4_amd64.deb` — Debian/Ubuntu package
-- `warp-ip-rotator-v0.2.4-linux-x86_64.tar.gz` — portable tarball (binary + desktop file + icon + README)
+**Linux release assets (exact naming):**
+- `warp-ip-rotator-linux-arm64.tar.gz` (CLI+TUI)
+- `warp-ip-rotator-linux-x64.tar.gz` (CLI+TUI)
+- `warp-ip-rotator-linux-x64-baseline.tar.gz` (CLI+TUI, older x86_64 CPUs)
+- `warp-ip-rotator-desktop-linux-arm64.AppImage` (Desktop GUI only)
+- `warp-ip-rotator-desktop-linux-x86_64.AppImage` (Desktop GUI only)
+- `warp-ip-rotator-desktop-linux-arm64.deb` (Desktop GUI only)
+- `warp-ip-rotator-desktop-linux-amd64.deb` (Desktop GUI only)
+- `warp-ip-rotator-desktop-linux-aarch64.rpm` (Desktop GUI only)
+- `warp-ip-rotator-desktop-linux-x86_64.rpm` (Desktop GUI only)
 
 ## Dependencies
 
@@ -188,7 +247,7 @@ It works like this:
 
 This is useful for simple always-on rotation. The Rust app adds a GUI/TUI/CLI interface, manual one-shot changes, countdowns, and config commands.
 
-## How the Rust app works (GUI/TUI/CLI)
+## How the Rust app works (CLI+TUI / Desktop GUI)
 
 The Rust binary uses the same core rotation idea:
 
@@ -215,7 +274,6 @@ If no command is provided, the **TUI dashboard** opens.
 |---|---|
 | `warp-ip-rotator` | Open interactive TUI dashboard (default) |
 | `warp-ip-rotator dashboard` | Open interactive TUI dashboard |
-| `warp-ip-rotator gui` | Open the desktop GUI widget |
 | `warp-ip-rotator status` | Show current IPv6, WARP status, proxy/config, and auto-rotate state |
 | `warp-ip-rotator refresh` | Fetch and print current public IPv6 |
 | `warp-ip-rotator change` | Rotate IP once now (immediate) |
@@ -232,9 +290,6 @@ If no command is provided, the **TUI dashboard** opens.
 ```bash
 # Open TUI dashboard (default)
 warp-ip-rotator
-
-# Open desktop GUI
-warp-ip-rotator gui
 
 # Check current status
 warp-ip-rotator status
@@ -315,12 +370,12 @@ The TUI shows:
 - Auto-rotate ON/OFF
 - Interval and countdown
 
-## GUI widget
+## Desktop GUI (desktop package)
 
-Launch:
+Launch from your app menu, or run:
 
 ```bash
-warp-ip-rotator gui
+warp-ip-rotator-desktop
 ```
 
 ### GUI features/controls
@@ -360,4 +415,4 @@ Default config values:
 - `warp-ip-rotator auto` runs in the foreground (stop with `Ctrl+C`, or `warp-ip-rotator stop` from another terminal).
 - GUI/TUI auto-rotate runs inside that running app process.
 - `warp-ip-rotator update` may need `sudo`/`pkexec` for system installs (e.g. `/usr/local/bin` or `.deb`).
-- The project currently targets Linux (the packaged release assets are Linux x86_64).
+- Linux release packaging targets the exact Linux asset names listed above (publish only architectures/formats actually built/tested).

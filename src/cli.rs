@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 #[command(
     name = "warp-ip-rotator",
     version,
-    about = "Rotate Cloudflare WARP egress IP (GUI, TUI, and CLI)",
+    about = "Rotate Cloudflare WARP egress IP (CLI + TUI)",
     long_about = "Warp IP Rotator\n\nRun with no arguments to open the interactive TUI dashboard.\nUse subcommands for scriptable CLI operations."
 )]
 pub struct Cli {
@@ -24,8 +24,6 @@ pub struct Cli {
 pub enum CommandKind {
     /// Open interactive terminal dashboard (default)
     Dashboard,
-    /// Open the GPUI desktop widget
-    Gui,
     /// Show current IPv6 and connection status
     Status,
     /// Fetch and display the current public IPv6
@@ -86,7 +84,6 @@ pub fn run() -> Result<(), String> {
     let cli = Cli::parse();
     match cli.command.unwrap_or(CommandKind::Dashboard) {
         CommandKind::Dashboard => tui::run(),
-        CommandKind::Gui => run_gui(),
         CommandKind::Status => cmd_status(),
         CommandKind::Refresh => cmd_refresh(),
         CommandKind::Change => cmd_change(),
@@ -96,18 +93,6 @@ pub fn run() -> Result<(), String> {
         CommandKind::Update(args) => cmd_update(args),
         CommandKind::EnableWarp => cmd_enable_warp(),
         CommandKind::InstallWarp => cmd_install_warp(),
-    }
-}
-
-fn run_gui() -> Result<(), String> {
-    #[cfg(feature = "gui")]
-    {
-        crate::gui::run();
-        Ok(())
-    }
-    #[cfg(not(feature = "gui"))]
-    {
-        Err("This binary was built without GUI support. Rebuild with --features gui (default).".to_string())
     }
 }
 

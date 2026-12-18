@@ -1,19 +1,21 @@
 [package]
 name = "warp-ip-rotator"
-version = "0.2.4"
+version = "0.3.0"
 edition = "2024"
+default-run = "warp-ip-rotator"
 
 [features]
-default = ["gui"]
+default = []
+cli = ["dep:clap", "dep:crossterm", "dep:ctrlc", "dep:ratatui"]
 gui = ["dep:gpui"]
 
 [dependencies]
-clap = { version = "4.5", features = ["derive"] }
-crossterm = "0.28"
-ctrlc = "3"
+clap = { version = "4.5", features = ["derive"], optional = true }
+crossterm = { version = "0.28", optional = true }
+ctrlc = { version = "3", optional = true }
 dirs = "6"
 gpui = { version = "0.2.2", optional = true }
-ratatui = "0.29"
+ratatui = { version = "0.29", optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
@@ -22,4 +24,12 @@ strip = true
 lto = "thin"
 codegen-units = 1
 
+[[bin]]
+name = "warp-ip-rotator"
+path = "src/bin/warp-ip-rotator.rs"
+required-features = ["cli"]
 
+[[bin]]
+name = "warp-ip-rotator-desktop"
+path = "src/bin/warp-ip-rotator-desktop.rs"
+required-features = ["gui"]

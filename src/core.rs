@@ -262,6 +262,7 @@ pub struct ReleaseInfo {
 pub enum InstallKind {
     AppImage,
     Deb,
+    Rpm,
     Standalone,
 }
 
@@ -270,6 +271,7 @@ impl InstallKind {
         match self {
             InstallKind::AppImage => "AppImage",
             InstallKind::Deb => "deb package",
+            InstallKind::Rpm => "rpm package",
             InstallKind::Standalone => "standalone binary",
         }
     }
@@ -317,11 +319,9 @@ pub fn detect_install_kind() -> InstallKind {
                 return InstallKind::Deb;
             }
         }
-        // Common deb install path fallback.
-        if exe.starts_with("/usr/") {
-            // If installed via package manager path, prefer deb flow when dpkg exists.
-            if Command::new("dpkg").arg("--version").output().is_ok() {
-                // But don't force deb if dpkg doesn't own it; standalone is safer.
+        if let Ok(out) = Command::new("rpm").args(["-qf"]).arg(&exe).output() {
+            if out.status.success() {
+                return InstallKind::Rpm;
             }
         }
     }
@@ -353,17 +353,41 @@ pub fn fetch_latest_release() -> Result<ReleaseInfo, String> {
         .map_err(|e| format!("failed to parse release JSON: {e}"))
 }
 
-fn arch_asset_suffixes(kind: InstallKind) -> Vec<&'static str> {
-    match kind {
-        InstallKind::AppImage => vec!["x86_64.AppImage", "amd64.AppImage"],
-        InstallKind::Deb => vec!["_amd64.deb", "amd64.deb", "x86_64.deb"],
-        InstallKind::Standalone => vec!["linux-x86_64.tar.gz", "x86_64.tar.gz"],
+fn arch_asset_names(kind: InstallKind) -> Vec<&'static str> {
+    let arch = std::env::consts::ARCH;
+    match (kind, arch) {
+        // Desktop GUI packages (exact release naming)
+        (InstallKind::AppImage, "x86_64") => vec!["warp-ip-rotator-desktop-linux-x86_64.AppImage"],
+        (InstallKind::AppImage, "aarch64") => vec!["warp-ip-rotator-desktop-linux-arm64.AppImage"],
+        (InstallKind::Deb, "x86_64") => vec!["warp-ip-rotator-desktop-linux-amd64.deb"],
+        (InstallKind::Deb, "aarch64") => vec!["warp-ip-rotator-desktop-linux-arm64.deb"],
+        (InstallKind::Rpm, "x86_64") => vec!["warp-ip-rotator-desktop-linux-x86_64.rpm"],
+        (InstallKind::Rpm, "aarch64") => vec!["warp-ip-rotator-desktop-linux-aarch64.rpm"],
+        // CLI+TUI package (exact release naming)
+        (InstallKind::Standalone, "x86_64") => vec!["warp-ip-rotator-linux-x64.tar.gz"],
+        (InstallKind::Standalone, "aarch64") => vec!["warp-ip-rotator-linux-arm64.tar.gz"],
+        (InstallKind::AppImage, _) => vec!["warp-ip-rotator-desktop-linux-x86_64.AppImage", "warp-ip-rotator-desktop-linux-arm64.AppImage"],
+        (InstallKind::Deb, _) => vec!["warp-ip-rotator-desktop-linux-amd64.deb", "warp-ip-rotator-desktop-linux-arm64.deb"],
+        (InstallKind::Rpm, _) => vec!["warp-ip-rotator-desktop-linux-x86_64.rpm", "warp-ip-rotator-desktop-linux-aarch64.rpm"],
+        (InstallKind::Standalone, _) => vec!["warp-ip-rotator-linux-x64.tar.gz", "warp-ip-rotator-linux-arm64.tar.gz"],
     }
 }
 
 pub fn select_release_asset(release: &ReleaseInfo, kind: InstallKind) -> Option<ReleaseAsset> {
-    let suffixes = arch_asset_suffixes(kind);
-    for s in suffixes {
+    let names = arch_asset_names(kind);
+    for n in names {
+        if let Some(a) = release.assets.iter().find(|a| a.name == n) {
+            return Some(a.clone());
+        }
+    }
+    // Backward-compatible fallback for older releases.
+    let fallback = match kind {
+        InstallKind::AppImage => vec!["x86_64.AppImage", "amd64.AppImage"],
+        InstallKind::Deb => vec!["_amd64.deb", "amd64.deb", "x86_64.deb"],
+        InstallKind::Rpm => vec!["x86_64.rpm", "aarch64.rpm", "arm64.rpm"],
+        InstallKind::Standalone => vec!["linux-x86_64.tar.gz", "x86_64.tar.gz"],
+    };
+    for s in fallback {
         if let Some(a) = release.assets.iter().find(|a| a.name.ends_with(s) || a.name.contains(s)) {
             return Some(a.clone());
         }
@@ -506,6 +530,24 @@ pub fn perform_update() -> Result<String, String> {
                 ));
             }
             format!("Updated .deb package to v{latest}. Restart the app to use the new version.")
+        }
+        InstallKind::Rpm => {
+            // Install rpm system-wide. Prefer pkexec, then sudo -n.
+            let rpm_path = download_path.to_string_lossy().to_string();
+            let pkexec = Command::new("pkexec").args(["rpm", "-Uvh", "--replacepkgs", &rpm_path]).status();
+            let ok = match pkexec {
+                Ok(s) if s.success() => true,
+                _ => {
+                    matches!(Command::new("sudo").args(["-n", "rpm", "-Uvh", "--replacepkgs", &rpm_path]).status(), Ok(s) if s.success())
+                }
+            };
+            if !ok {
+                return Err(format!(
+                    "Downloaded v{latest} package but could not install it automatically.\nRun:\n  sudo rpm -Uvh --replacepkgs {}",
+                    download_path.display()
+                ));
+            }
+            format!("Updated .rpm package to v{latest}. Restart the app to use the new version.")
         }
         InstallKind::Standalone => {
             // Extract binary from tar.gz

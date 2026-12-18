@@ -107,6 +107,7 @@ HERE="$(dirname "$(readlink -f "$0")")"
 exec "$HERE/usr/bin/warp-ip-rotator-desktop" "$@"
 RUN
     chmod +x "$APPDIR/AppRun"
+    chmod -R a+rX "$APPDIR"
     : "${APPIMAGETOOL:=appimagetool}"
     ARCH="$APPIMAGE_ARCH" "$APPIMAGETOOL" "$APPDIR" "$DIST/$ASSET"
     rm -rf "$APPDIR"

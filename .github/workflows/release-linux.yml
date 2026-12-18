@@ -136,6 +136,7 @@ jobs:
             cp assets/logo.png "$APPDIR/.DirIcon"
             printf '%s\n' '#!/bin/sh' 'HERE="$(dirname "$(readlink -f "$0")")"' 'exec "$HERE/usr/bin/warp-ip-rotator-desktop" "$@"' > "$APPDIR/AppRun"
             chmod +x "$APPDIR/AppRun"
+            chmod -R a+rX "$APPDIR"
             export APPIMAGE_EXTRACT_AND_RUN=1
             ARCH=$AARCH appimagetool "$APPDIR" "dist/$NAME"
           elif [[ "${{ matrix.format }}" == "deb" ]]; then

@@ -609,10 +609,37 @@ pub fn enable_warp_service() -> Result<String, String> {
     }
 }
 
+fn run_user_cmd(program: &str, args: &[&str]) -> Result<String, String> {
+    let out = Command::new(program)
+        .args(args)
+        .output()
+        .map_err(|e| format!("failed to run {program}: {e}"))?;
+    let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
+    let text = if !stdout.is_empty() { stdout } else { stderr.clone() };
+    if out.status.success() {
+        Ok(text)
+    } else {
+        Err(if !stderr.is_empty() { stderr } else { format!("{program} exited with {}", out.status) })
+    }
+}
+
+fn warp_cli_try(args_list: &[&[&str]]) -> (bool, String) {
+    let mut last = String::new();
+    for args in args_list {
+        match run_user_cmd("warp-cli", args) {
+            Ok(out) => return (true, out),
+            Err(e) => last = e,
+        }
+    }
+    (false, last)
+}
+
 pub fn install_warp() -> Result<String, String> {
     // Privileged install script (runs as root via pkexec/sudo).
     let script = r#"
 set -Eeuo pipefail
+export DEBIAN_FRONTEND=noninteractive
 PROXY_PORT=40000
 
 if ! command -v apt-get >/dev/null 2>&1; then
@@ -629,44 +656,49 @@ fi
 apt-get update
 apt-get install -y curl ca-certificates gnupg lsb-release
 
+install -d -m 0755 /usr/share/keyrings
 curl -fsSL https://pkg.cloudflareclient.com/pubkey.gpg \
   | gpg --yes --dearmor --output /usr/share/keyrings/cloudflare-warp-archive-keyring.gpg
+chmod 0644 /usr/share/keyrings/cloudflare-warp-archive-keyring.gpg
 
-echo "deb [signed-by=/usr/share/keyrings/cloudflare-warp-archive-keyring.gpg] https://pkg.cloudflareclient.com/ $(lsb_release -cs) main" \
+CODENAME="$(lsb_release -cs)"
+echo "deb [signed-by=/usr/share/keyrings/cloudflare-warp-archive-keyring.gpg] https://pkg.cloudflareclient.com/ ${CODENAME} main" \
   > /etc/apt/sources.list.d/cloudflare-client.list
 
 apt-get update
 apt-get install -y cloudflare-warp
 
 systemctl enable --now warp-svc
+systemctl is-active --quiet warp-svc
 "#;
     run_privileged_shell(script)?;
 
-    // Configure proxy mode as the current user (warp-cli client config).
-    let port_out = Command::new("warp-cli")
-        .args(["--accept-tos", "proxy", "port", "40000"])
-        .output();
-    // Some warp-cli versions don't support --accept-tos; fallback.
-    let port_ok = match port_out {
-        Ok(ref o) if o.status.success() => true,
-        _ => Command::new("warp-cli")
-            .args(["proxy", "port", "40000"])
-            .status()
-            .map(|s| s.success())
-            .unwrap_or(false),
-    };
+    // Give daemon a moment to come up before client config.
+    thread::sleep(Duration::from_secs(1));
 
-    let mode_out = Command::new("warp-cli")
-        .args(["--accept-tos", "mode", "proxy"])
-        .output();
-    let mode_ok = match mode_out {
-        Ok(ref o) if o.status.success() => true,
-        _ => Command::new("warp-cli")
-            .args(["mode", "proxy"])
-            .status()
-            .map(|s| s.success())
-            .unwrap_or(false),
-    };
+    // Register/accept ToS (command name varies across versions; try common forms).
+    let (reg_ok, reg_msg) = warp_cli_try(&[
+        &["--accept-tos", "registration", "new"],
+        &["--accept-tos", "register"],
+        &["registration", "new"],
+        &["register"],
+    ]);
+
+    // Configure proxy mode as the current user (warp-cli client config).
+    let (port_ok, port_msg) = warp_cli_try(&[
+        &["--accept-tos", "proxy", "port", "40000"],
+        &["proxy", "port", "40000"],
+    ]);
+    let (mode_ok, mode_msg) = warp_cli_try(&[
+        &["--accept-tos", "mode", "proxy"],
+        &["mode", "proxy"],
+    ]);
+
+    // Best effort connect (not fatal if user/network needs manual step).
+    let (connect_ok, _connect_msg) = warp_cli_try(&[
+        &["--accept-tos", "connect"],
+        &["connect"],
+    ]);
 
     let cli_ok = Command::new("which").arg("warp-cli").status().map(|s| s.success()).unwrap_or(false);
     let svc_ok = Command::new("which").arg("warp-svc").status().map(|s| s.success()).unwrap_or(false);
@@ -691,15 +723,31 @@ systemctl enable --now warp-svc
     } else {
         msg.push_str(&format!(" (warp-svc: {svc_active})"));
     }
+
+    if reg_ok { msg.push_str(". Registration ok"); } else { msg.push_str(". Registration may need manual step"); }
     if port_ok && mode_ok {
-        msg.push_str(". Proxy set to 127.0.0.1:40000.");
+        msg.push_str(". Proxy set to 127.0.0.1:40000");
     } else {
         msg.push_str(&format!(
-            ". Proxy config may need manual setup (port: {}, mode: {}).",
+            ". Proxy config issue (port: {}, mode: {})",
             if port_ok { "ok" } else { "failed" },
             if mode_ok { "ok" } else { "failed" }
         ));
     }
+    if connect_ok { msg.push_str(". Connected"); }
+
+    // Include a short hint only when something failed.
+    if !reg_ok || !port_ok || !mode_ok {
+        let detail = [(!reg_ok).then_some(reg_msg), (!port_ok).then_some(port_msg), (!mode_ok).then_some(mode_msg)]
+            .into_iter()
+            .flatten()
+            .find(|s| !s.is_empty());
+        if let Some(d) = detail {
+            msg.push_str(&format!(" ({})", d.lines().next().unwrap_or("check warp-cli")));
+        }
+    }
+
+    msg.push('.');
     Ok(msg)
 }
 

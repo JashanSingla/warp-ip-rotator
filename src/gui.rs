@@ -26,6 +26,8 @@ struct WarpWidget {
     seconds_left: u64,
     is_changing: bool,
     is_updating: bool,
+    is_installing_warp: bool,
+    is_enabling_warp: bool,
     input_focused: bool,
     focus_handle: FocusHandle,
 }
@@ -76,6 +78,8 @@ impl WarpWidget {
             seconds_left: interval,
             is_changing: false,
             is_updating: false,
+            is_installing_warp: false,
+            is_enabling_warp: false,
             input_focused: false,
             focus_handle,
         }
@@ -123,7 +127,7 @@ impl WarpWidget {
     }
 
     fn trigger_rotation(&mut self, cx: &mut Context<Self>, from_auto: bool) {
-        if self.is_changing || self.is_updating {
+        if self.is_changing || self.is_updating || self.is_installing_warp || self.is_enabling_warp {
             return;
         }
         self.is_changing = true;
@@ -191,7 +195,7 @@ impl WarpWidget {
     }
 
     fn refresh_ip(&mut self, cx: &mut Context<Self>) {
-        if self.is_changing || self.is_updating {
+        if self.is_changing || self.is_updating || self.is_installing_warp || self.is_enabling_warp {
             return;
         }
         let status_prev = self.status.clone();
@@ -218,7 +222,7 @@ impl WarpWidget {
     }
 
     fn check_for_updates(&mut self, cx: &mut Context<Self>) {
-        if self.is_updating || self.is_changing {
+        if self.is_updating || self.is_changing || self.is_installing_warp || self.is_enabling_warp {
             return;
         }
         self.is_updating = true;
@@ -236,6 +240,50 @@ impl WarpWidget {
                     Err(e) => {
                         this.status = format!("Update failed: {e}");
                     }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn enable_warp_service(&mut self, cx: &mut Context<Self>) {
+        if self.is_updating || self.is_changing || self.is_installing_warp || self.is_enabling_warp {
+            return;
+        }
+        self.is_enabling_warp = true;
+        self.status = "Enabling WARP service...".to_string();
+        cx.notify();
+
+        cx.spawn(async move |this, cx: &mut gpui::AsyncApp| {
+            let result = cx.background_spawn(async move { core::enable_warp_service() }).await;
+            let _ = this.update(cx, |this, cx| {
+                this.is_enabling_warp = false;
+                match result {
+                    Ok(msg) => this.status = msg,
+                    Err(e) => this.status = format!("Enable WARP failed: {e}"),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn install_warp(&mut self, cx: &mut Context<Self>) {
+        if self.is_updating || self.is_changing || self.is_installing_warp || self.is_enabling_warp {
+            return;
+        }
+        self.is_installing_warp = true;
+        self.status = "Installing Cloudflare WARP...".to_string();
+        cx.notify();
+
+        cx.spawn(async move |this, cx: &mut gpui::AsyncApp| {
+            let result = cx.background_spawn(async move { core::install_warp() }).await;
+            let _ = this.update(cx, |this, cx| {
+                this.is_installing_warp = false;
+                match result {
+                    Ok(msg) => this.status = msg,
+                    Err(e) => this.status = format!("Install WARP failed: {e}"),
                 }
                 cx.notify();
             });
@@ -353,7 +401,9 @@ impl Render for WarpWidget {
         let auto_on = self.auto_rotate;
         let is_changing = self.is_changing;
         let is_updating = self.is_updating;
-        let busy = is_changing || is_updating;
+        let is_installing_warp = self.is_installing_warp;
+        let is_enabling_warp = self.is_enabling_warp;
+        let busy = is_changing || is_updating || is_installing_warp || is_enabling_warp;
         let seconds_left = self.seconds_left;
         let interval_secs = self.interval_secs.max(1);
         let interval_display = if self.interval_input.is_empty() {
@@ -711,6 +761,34 @@ impl Render for WarpWidget {
                                                     .child(countdown),
                                             ),
                                     ),
+                            )
+                            .child(
+                                // WARP setup actions (outside auto-rotate box)
+                                div()
+                                    .flex()
+                                    .gap(px(8.))
+                                    .child({
+                                        let mut btn = control_button_base("btn-enable-warp", if is_enabling_warp { "Enabling..." } else { "Enable WARP" });
+                                        if busy {
+                                            btn = btn.opacity(0.4).cursor(CursorStyle::Arrow);
+                                        } else {
+                                            btn = btn.on_mouse_up(MouseButton::Left, cx.listener(|this, _, _w, cx| {
+                                                this.enable_warp_service(cx);
+                                            }));
+                                        }
+                                        btn
+                                    })
+                                    .child({
+                                        let mut btn = control_button_base("btn-install-warp", if is_installing_warp { "Installing..." } else { "Install WARP" });
+                                        if busy {
+                                            btn = btn.opacity(0.4).cursor(CursorStyle::Arrow);
+                                        } else {
+                                            btn = btn.on_mouse_up(MouseButton::Left, cx.listener(|this, _, _w, cx| {
+                                                this.install_warp(cx);
+                                            }));
+                                        }
+                                        btn
+                                    }),
                             ),
                     )
                     .child(

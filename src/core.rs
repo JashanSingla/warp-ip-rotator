@@ -553,3 +553,153 @@ pub fn perform_update() -> Result<String, String> {
     Ok(result)
 }
 
+fn run_privileged_shell(script: &str) -> Result<String, String> {
+    // Prefer pkexec for GUI-friendly auth prompt.
+    let pkexec = Command::new("pkexec")
+        .args(["bash", "-lc", script])
+        .output();
+    match pkexec {
+        Ok(out) if out.status.success() => {
+            return Ok(String::from_utf8_lossy(&out.stdout).trim().to_string());
+        }
+        Ok(out) => {
+            let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
+            let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            let msg = if !stderr.is_empty() { stderr } else { stdout };
+            // Fall through to sudo -n only if pkexec not available; but if it failed due to auth, report.
+            if msg.to_lowercase().contains("not found") {
+                // try sudo
+            } else {
+                return Err(format!("privileged command failed: {msg}"));
+            }
+        }
+        Err(_) => {
+            // try sudo
+        }
+    }
+
+    let sudo = Command::new("sudo")
+        .args(["-n", "bash", "-lc", script])
+        .output()
+        .map_err(|e| format!("failed to run sudo/pkexec: {e}"))?;
+    if sudo.status.success() {
+        Ok(String::from_utf8_lossy(&sudo.stdout).trim().to_string())
+    } else {
+        let stderr = String::from_utf8_lossy(&sudo.stderr).trim().to_string();
+        let stdout = String::from_utf8_lossy(&sudo.stdout).trim().to_string();
+        let msg = if !stderr.is_empty() { stderr } else { stdout };
+        Err(format!("privileged command failed: {msg}"))
+    }
+}
+
+pub fn enable_warp_service() -> Result<String, String> {
+    run_privileged_shell("systemctl enable --now warp-svc")?;
+    // Verify
+    let status = Command::new("systemctl")
+        .args(["is-active", "warp-svc"])
+        .output();
+    let active = status
+        .ok()
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .unwrap_or_default();
+    if active == "active" {
+        Ok("WARP service enabled (warp-svc active).".to_string())
+    } else {
+        Ok(format!("Enable command completed (warp-svc: {}).", if active.is_empty() { "unknown" } else { &active }))
+    }
+}
+
+pub fn install_warp() -> Result<String, String> {
+    // Privileged install script (runs as root via pkexec/sudo).
+    let script = r#"
+set -Eeuo pipefail
+PROXY_PORT=40000
+
+if ! command -v apt-get >/dev/null 2>&1; then
+  echo "Error: Ubuntu/Debian-based system required." >&2
+  exit 1
+fi
+
+ARCH="$(dpkg --print-architecture)"
+if [[ "$ARCH" != "amd64" && "$ARCH" != "arm64" ]]; then
+  echo "Error: Unsupported architecture: $ARCH" >&2
+  exit 1
+fi
+
+apt-get update
+apt-get install -y curl ca-certificates gnupg lsb-release
+
+curl -fsSL https://pkg.cloudflareclient.com/pubkey.gpg \
+  | gpg --yes --dearmor --output /usr/share/keyrings/cloudflare-warp-archive-keyring.gpg
+
+echo "deb [signed-by=/usr/share/keyrings/cloudflare-warp-archive-keyring.gpg] https://pkg.cloudflareclient.com/ $(lsb_release -cs) main" \
+  > /etc/apt/sources.list.d/cloudflare-client.list
+
+apt-get update
+apt-get install -y cloudflare-warp
+
+systemctl enable --now warp-svc
+"#;
+    run_privileged_shell(script)?;
+
+    // Configure proxy mode as the current user (warp-cli client config).
+    let port_out = Command::new("warp-cli")
+        .args(["--accept-tos", "proxy", "port", "40000"])
+        .output();
+    // Some warp-cli versions don't support --accept-tos; fallback.
+    let port_ok = match port_out {
+        Ok(ref o) if o.status.success() => true,
+        _ => Command::new("warp-cli")
+            .args(["proxy", "port", "40000"])
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false),
+    };
+
+    let mode_out = Command::new("warp-cli")
+        .args(["--accept-tos", "mode", "proxy"])
+        .output();
+    let mode_ok = match mode_out {
+        Ok(ref o) if o.status.success() => true,
+        _ => Command::new("warp-cli")
+            .args(["mode", "proxy"])
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false),
+    };
+
+    let cli_ok = Command::new("which").arg("warp-cli").status().map(|s| s.success()).unwrap_or(false);
+    let svc_ok = Command::new("which").arg("warp-svc").status().map(|s| s.success()).unwrap_or(false);
+    let svc_active = Command::new("systemctl")
+        .args(["is-active", "warp-svc"])
+        .output()
+        .ok()
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .unwrap_or_else(|| "unknown".to_string());
+
+    if !cli_ok || !svc_ok {
+        return Err(format!(
+            "Install finished but verification failed (warp-cli: {}, warp-svc: {}).",
+            if cli_ok { "ok" } else { "missing" },
+            if svc_ok { "ok" } else { "missing" }
+        ));
+    }
+
+    let mut msg = "Installation done. WARP installed".to_string();
+    if svc_active == "active" {
+        msg.push_str(" and warp-svc is active");
+    } else {
+        msg.push_str(&format!(" (warp-svc: {svc_active})"));
+    }
+    if port_ok && mode_ok {
+        msg.push_str(". Proxy set to 127.0.0.1:40000.");
+    } else {
+        msg.push_str(&format!(
+            ". Proxy config may need manual setup (port: {}, mode: {}).",
+            if port_ok { "ok" } else { "failed" },
+            if mode_ok { "ok" } else { "failed" }
+        ));
+    }
+    Ok(msg)
+}
+

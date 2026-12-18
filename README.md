@@ -46,14 +46,14 @@ Installs the prebuilt binary (includes TUI/CLI, and GUI mode in the same binary)
 
 **One-line command:**
 ```bash
-curl -fsSL https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.3/warp-ip-rotator-v0.2.3-linux-x86_64.tar.gz | tar -xz -C /tmp && sudo install -m 755 /tmp/warp-ip-rotator-0.2.3-linux-x86_64/warp-ip-rotator /usr/local/bin/warp-ip-rotator
+curl -fsSL https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.4/warp-ip-rotator-v0.2.4-linux-x86_64.tar.gz | tar -xz -C /tmp && sudo install -m 755 /tmp/warp-ip-rotator-0.2.4-linux-x86_64/warp-ip-rotator /usr/local/bin/warp-ip-rotator
 ```
 
 **Multi-line commands:**
 ```bash
-curl -fsSL https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.3/warp-ip-rotator-v0.2.3-linux-x86_64.tar.gz -o /tmp/warp-ip-rotator.tar.gz
+curl -fsSL https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.4/warp-ip-rotator-v0.2.4-linux-x86_64.tar.gz -o /tmp/warp-ip-rotator.tar.gz
 tar -xzf /tmp/warp-ip-rotator.tar.gz -C /tmp
-sudo install -m 755 /tmp/warp-ip-rotator-0.2.3-linux-x86_64/warp-ip-rotator /usr/local/bin/warp-ip-rotator
+sudo install -m 755 /tmp/warp-ip-rotator-0.2.4-linux-x86_64/warp-ip-rotator /usr/local/bin/warp-ip-rotator
 ```
 
 Run:
@@ -68,27 +68,27 @@ warp-ip-rotator
 
 One-line command:
 ```bash
-curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.3/warp-ip-rotator-v0.2.3-x86_64.AppImage && chmod +x warp-ip-rotator-v0.2.3-x86_64.AppImage && ./warp-ip-rotator-v0.2.3-x86_64.AppImage
+curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.4/warp-ip-rotator-v0.2.4-x86_64.AppImage && chmod +x warp-ip-rotator-v0.2.4-x86_64.AppImage && ./warp-ip-rotator-v0.2.4-x86_64.AppImage
 ```
 
 Multi-line commands:
 ```bash
-curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.3/warp-ip-rotator-v0.2.3-x86_64.AppImage
-chmod +x warp-ip-rotator-v0.2.3-x86_64.AppImage
-./warp-ip-rotator-v0.2.3-x86_64.AppImage
+curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.4/warp-ip-rotator-v0.2.4-x86_64.AppImage
+chmod +x warp-ip-rotator-v0.2.4-x86_64.AppImage
+./warp-ip-rotator-v0.2.4-x86_64.AppImage
 ```
 
 **Debian/Ubuntu (.deb):**
 
 One-line command:
 ```bash
-curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.3/warp-ip-rotator_0.2.3_amd64.deb && sudo dpkg -i warp-ip-rotator_0.2.3_amd64.deb
+curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.4/warp-ip-rotator_0.2.4_amd64.deb && sudo dpkg -i warp-ip-rotator_0.2.4_amd64.deb
 ```
 
 Multi-line commands:
 ```bash
-curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.3/warp-ip-rotator_0.2.3_amd64.deb
-sudo dpkg -i warp-ip-rotator_0.2.3_amd64.deb
+curl -fsSLO https://github.com/JashanSingla/warp-ip-rotator/releases/download/v0.2.4/warp-ip-rotator_0.2.4_amd64.deb
+sudo dpkg -i warp-ip-rotator_0.2.4_amd64.deb
 ```
 
 **Build/install from source (Cargo):**
@@ -121,13 +121,13 @@ cargo install --path . --no-default-features
 
 ## Releases
 
-- Latest release: **v0.2.3** — https://github.com/JashanSingla/warp-ip-rotator/releases/tag/v0.2.3
+- Latest release: **v0.2.4** — https://github.com/JashanSingla/warp-ip-rotator/releases/tag/v0.2.4
 - All releases: https://github.com/JashanSingla/warp-ip-rotator/releases
 
-**v0.2.3 assets**
-- `warp-ip-rotator-v0.2.3-x86_64.AppImage` — portable AppImage
-- `warp-ip-rotator_0.2.3_amd64.deb` — Debian/Ubuntu package
-- `warp-ip-rotator-v0.2.3-linux-x86_64.tar.gz` — portable tarball (binary + desktop file + icon + README)
+**v0.2.4 assets**
+- `warp-ip-rotator-v0.2.4-x86_64.AppImage` — portable AppImage
+- `warp-ip-rotator_0.2.4_amd64.deb` — Debian/Ubuntu package
+- `warp-ip-rotator-v0.2.4-linux-x86_64.tar.gz` — portable tarball (binary + desktop file + icon + README)
 
 ## Dependencies
 

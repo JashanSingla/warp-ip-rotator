@@ -1,7 +1,7 @@
 use gpui::{
-    div, prelude::*, px, relative, rgba, size, App, Application, Bounds, Context, CursorStyle,
-    FocusHandle, Focusable, FontWeight, KeyDownEvent, MouseButton, Render, Timer, Window,
-    WindowBackgroundAppearance, WindowBounds, WindowOptions,
+    div, prelude::*, px, relative, rgba, size, App, Application, Bounds, ClipboardItem, Context,
+    CursorStyle, FocusHandle, Focusable, FontWeight, KeyDownEvent, MouseButton, Render, Timer,
+    Window, WindowBackgroundAppearance, WindowBounds, WindowOptions,
 };
 use std::time::Duration;
 
@@ -218,6 +218,16 @@ impl WarpWidget {
             });
         })
         .detach();
+        cx.notify();
+    }
+
+    fn copy_ip(&mut self, cx: &mut Context<Self>) {
+        let ip = self.current_ip.trim().to_string();
+        if ip.is_empty() || ip == "Checking..." || ip == "Unavailable" {
+            return;
+        }
+        cx.write_to_clipboard(ClipboardItem::new_string(ip));
+        self.status = "IP copied".to_string();
         cx.notify();
     }
 
@@ -535,13 +545,50 @@ impl Render for WarpWidget {
                                     .child(
                                         div()
                                             .mt(px(8.))
-                                            .min_h(px(46.))
-                                            .text_size(px(15.))
-                                            .font_family("monospace")
-                                            .text_color(if is_changing { text_3() } else { text_1() })
-                                            .when(is_changing, |s| s.opacity(0.35))
-                                            .whitespace_normal()
-                                            .child(ip),
+                                            .flex()
+                                            .items_start()
+                                            .justify_between()
+                                            .gap(px(10.))
+                                            .child(
+                                                div()
+                                                    .flex_1()
+                                                    .min_w(px(0.))
+                                                    .min_h(px(46.))
+                                                    .text_size(px(15.))
+                                                    .font_family("monospace")
+                                                    .text_color(if is_changing { text_3() } else { text_1() })
+                                                    .when(is_changing, |s| s.opacity(0.35))
+                                                    .whitespace_normal()
+                                                    .child(ip.clone()),
+                                            )
+                                            .child({
+                                                let can_copy = !ip.is_empty() && ip != "Checking..." && ip != "Unavailable";
+                                                let mut btn = div()
+                                                    .id("btn-copy-ip")
+                                                    .h(px(30.))
+                                                    .px(px(12.))
+                                                    .rounded_full()
+                                                    .border_1()
+                                                    .border_color(stroke())
+                                                    .bg(fill())
+                                                    .flex()
+                                                    .items_center()
+                                                    .justify_center()
+                                                    .text_size(px(12.))
+                                                    .font_weight(FontWeight::MEDIUM)
+                                                    .text_color(text_1())
+                                                    .child("Copy");
+                                                if can_copy {
+                                                    btn = btn.hover(|s| s.bg(fill_hover()).cursor_pointer())
+                                                        .cursor(CursorStyle::PointingHand)
+                                                        .on_mouse_up(MouseButton::Left, cx.listener(|this, _, _w, cx| {
+                                                            this.copy_ip(cx);
+                                                        }));
+                                                } else {
+                                                    btn = btn.opacity(0.4).cursor(CursorStyle::Arrow);
+                                                }
+                                                btn
+                                            }),
                                     ),
                             )
                             .child(

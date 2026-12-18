@@ -100,29 +100,29 @@ jobs:
           if [[ "${{ matrix.format }}" == "rpm" ]]; then sudo apt-get install -y rpm; fi
           if [[ "${{ matrix.format }}" == "appimage" ]]; then
             if [[ "${{ matrix.arch }}" == "x64" ]]; then
-              curl -fsSL -o /usr/local/bin/appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+              sudo curl -fsSL -o /usr/local/bin/appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
             else
-              curl -fsSL -o /usr/local/bin/appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-aarch64.AppImage
+              sudo curl -fsSL -o /usr/local/bin/appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-aarch64.AppImage
             fi
-            chmod +x /usr/local/bin/appimagetool
+            sudo chmod +x /usr/local/bin/appimagetool
           fi
       - name: Build desktop
         run: cargo build --release --no-default-features --features gui --bin warp-ip-rotator-desktop --target ${{ matrix.target }}
       - name: Package
+        shell: bash
         run: |
           mkdir -p dist
           BIN=target/${{ matrix.target }}/release/warp-ip-rotator-desktop
           make_desktop() {
-            cat > "$1" <<'DESK'
-[Desktop Entry]
-Type=Application
-Name=WARP IP Rotator
-Comment=Rotate Cloudflare WARP IP
-Exec=warp-ip-rotator-desktop
-Icon=warp-ip-rotator
-Categories=Utility;Network;
-Terminal=false
-DESK
+            printf '%s\n' \
+              '[Desktop Entry]' \
+              'Type=Application' \
+              'Name=WARP IP Rotator' \
+              'Comment=Rotate Cloudflare WARP IP' \
+              'Exec=warp-ip-rotator-desktop' \
+              'Icon=warp-ip-rotator' \
+              'Categories=Utility;Network;' \
+              'Terminal=false' > "$1"
           }
           if [[ "${{ matrix.format }}" == "appimage" ]]; then
             if [[ "${{ matrix.arch }}" == "x64" ]]; then NAME="warp-ip-rotator-desktop-linux-x86_64.AppImage"; AARCH=x86_64; else NAME="warp-ip-rotator-desktop-linux-arm64.AppImage"; AARCH=aarch64; fi
@@ -134,11 +134,7 @@ DESK
             cp assets/logo.png "$APPDIR/usr/share/icons/hicolor/256x256/apps/warp-ip-rotator.png"
             cp assets/logo.png "$APPDIR/warp-ip-rotator.png"
             cp assets/logo.png "$APPDIR/.DirIcon"
-            cat > "$APPDIR/AppRun" <<'RUN'
-#!/bin/sh
-HERE="$(dirname "$(readlink -f "$0")")"
-exec "$HERE/usr/bin/warp-ip-rotator-desktop" "$@"
-RUN
+            printf '%s\n' '#!/bin/sh' 'HERE="$(dirname "$(readlink -f "$0")")"' 'exec "$HERE/usr/bin/warp-ip-rotator-desktop" "$@"' > "$APPDIR/AppRun"
             chmod +x "$APPDIR/AppRun"
             export APPIMAGE_EXTRACT_AND_RUN=1
             ARCH=$AARCH appimagetool "$APPDIR" "dist/$NAME"
@@ -151,18 +147,18 @@ RUN
             make_desktop "$PKGDIR/usr/share/applications/warp-ip-rotator.desktop"
             cp assets/logo.png "$PKGDIR/usr/share/icons/hicolor/256x256/apps/warp-ip-rotator.png"
             cp README.md "$PKGDIR/usr/share/doc/warp-ip-rotator/README.md"
-            cat > "$PKGDIR/DEBIAN/control" <<EOF
-Package: warp-ip-rotator-desktop
-Version: ${VERSION}
-Section: net
-Priority: optional
-Architecture: ${DARCH}
-Maintainer: Jashan Singla <janusingla3007@gmail.com>
-Depends: curl, libc6, libxkbcommon0, libxkbcommon-x11-0, libxcb1
-Recommends: cloudflare-warp
-Description: WARP IP Rotator Desktop (GUI)
- A small Cloudflare WARP IP rotation desktop widget (GUI only).
-EOF
+            {
+              echo "Package: warp-ip-rotator-desktop"
+              echo "Version: ${VERSION}"
+              echo "Section: net"
+              echo "Priority: optional"
+              echo "Architecture: ${DARCH}"
+              echo "Maintainer: Jashan Singla <janusingla3007@gmail.com>"
+              echo "Depends: curl, libc6, libxkbcommon0, libxkbcommon-x11-0, libxcb1"
+              echo "Recommends: cloudflare-warp"
+              echo "Description: WARP IP Rotator Desktop (GUI)"
+              echo " A small Cloudflare WARP IP rotation desktop widget (GUI only)."
+            } > "$PKGDIR/DEBIAN/control"
             chmod 755 "$PKGDIR/DEBIAN"
             dpkg-deb --build --root-owner-group "$PKGDIR" "dist/$NAME"
           elif [[ "${{ matrix.format }}" == "rpm" ]]; then
@@ -173,29 +169,29 @@ EOF
             cp "$BIN" "$RPMTOP/pkg/usr/bin/warp-ip-rotator-desktop"
             make_desktop "$RPMTOP/pkg/usr/share/applications/warp-ip-rotator.desktop"
             cp assets/logo.png "$RPMTOP/pkg/usr/share/icons/hicolor/256x256/apps/warp-ip-rotator.png"
-            cat > "$RPMTOP/SPECS/warp-ip-rotator-desktop.spec" <<SPEC
-Name: warp-ip-rotator-desktop
-Version: ${VERSION}
-Release: 1
-Summary: WARP IP Rotator Desktop (GUI)
-License: MIT
-BuildArch: ${RARCH}
-Requires: curl, libxcb, libxkbcommon, libxkbcommon-x11
-
-%description
-A small Cloudflare WARP IP rotation desktop widget (GUI only).
-
-%install
-mkdir -p %{buildroot}/usr/bin %{buildroot}/usr/share/applications %{buildroot}/usr/share/icons/hicolor/256x256/apps
-cp ${RPMTOP}/pkg/usr/bin/warp-ip-rotator-desktop %{buildroot}/usr/bin/warp-ip-rotator-desktop
-cp ${RPMTOP}/pkg/usr/share/applications/warp-ip-rotator.desktop %{buildroot}/usr/share/applications/warp-ip-rotator.desktop
-cp ${RPMTOP}/pkg/usr/share/icons/hicolor/256x256/apps/warp-ip-rotator.png %{buildroot}/usr/share/icons/hicolor/256x256/apps/warp-ip-rotator.png
-
-%files
-/usr/bin/warp-ip-rotator-desktop
-/usr/share/applications/warp-ip-rotator.desktop
-/usr/share/icons/hicolor/256x256/apps/warp-ip-rotator.png
-SPEC
+            {
+              echo "Name: warp-ip-rotator-desktop"
+              echo "Version: ${VERSION}"
+              echo "Release: 1"
+              echo "Summary: WARP IP Rotator Desktop (GUI)"
+              echo "License: MIT"
+              echo "BuildArch: ${RARCH}"
+              echo "Requires: curl, libxcb, libxkbcommon, libxkbcommon-x11"
+              echo ""
+              echo "%description"
+              echo "A small Cloudflare WARP IP rotation desktop widget (GUI only)."
+              echo ""
+              echo "%install"
+              echo "mkdir -p %{buildroot}/usr/bin %{buildroot}/usr/share/applications %{buildroot}/usr/share/icons/hicolor/256x256/apps"
+              echo "cp ${RPMTOP}/pkg/usr/bin/warp-ip-rotator-desktop %{buildroot}/usr/bin/warp-ip-rotator-desktop"
+              echo "cp ${RPMTOP}/pkg/usr/share/applications/warp-ip-rotator.desktop %{buildroot}/usr/share/applications/warp-ip-rotator.desktop"
+              echo "cp ${RPMTOP}/pkg/usr/share/icons/hicolor/256x256/apps/warp-ip-rotator.png %{buildroot}/usr/share/icons/hicolor/256x256/apps/warp-ip-rotator.png"
+              echo ""
+              echo "%files"
+              echo "/usr/bin/warp-ip-rotator-desktop"
+              echo "/usr/share/applications/warp-ip-rotator.desktop"
+              echo "/usr/share/icons/hicolor/256x256/apps/warp-ip-rotator.png"
+            } > "$RPMTOP/SPECS/warp-ip-rotator-desktop.spec"
             rpmbuild --define "_topdir $RPMTOP" --define "__os_install_post %{nil}" -bb "$RPMTOP/SPECS/warp-ip-rotator-desktop.spec"
             find "$RPMTOP/RPMS" -name '*.rpm' -exec cp {} "dist/$NAME" \;
           fi

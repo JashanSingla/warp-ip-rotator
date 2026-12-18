@@ -40,6 +40,10 @@ pub enum CommandKind {
     Config(ConfigArgs),
     /// Check for updates and install the latest release
     Update(UpdateArgs),
+    /// Enable and start the WARP system service (warp-svc)
+    EnableWarp,
+    /// Install Cloudflare WARP and configure local proxy mode (127.0.0.1:40000)
+    InstallWarp,
 }
 
 #[derive(Args, Debug)]
@@ -90,6 +94,8 @@ pub fn run() -> Result<(), String> {
         CommandKind::Stop => cmd_stop(),
         CommandKind::Config(args) => cmd_config(args),
         CommandKind::Update(args) => cmd_update(args),
+        CommandKind::EnableWarp => cmd_enable_warp(),
+        CommandKind::InstallWarp => cmd_install_warp(),
     }
 }
 
@@ -390,6 +396,23 @@ fn cmd_stop() -> Result<(), String> {
             Ok(())
         }
     }
+}
+
+fn cmd_enable_warp() -> Result<(), String> {
+    println!("WARP IP Rotator - Enable WARP");
+    println!("{}", "-".repeat(60));
+    let msg = core::enable_warp_service()?;
+    println!("{msg}");
+    Ok(())
+}
+
+fn cmd_install_warp() -> Result<(), String> {
+    println!("WARP IP Rotator - Install WARP");
+    println!("{}", "-".repeat(60));
+    println!("Installing Cloudflare WARP (may prompt for admin password)...");
+    let msg = core::install_warp()?;
+    println!("{msg}");
+    Ok(())
 }
 
 fn cmd_update(args: UpdateArgs) -> Result<(), String> {

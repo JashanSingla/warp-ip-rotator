@@ -26,6 +26,8 @@ enum Msg {
     Error(String),
     UpdateDone(String),
     UpdateError(String),
+    ActionDone(String),
+    ActionError(String),
 }
 
 struct AppState {
@@ -40,6 +42,8 @@ struct AppState {
     interval_input: String,
     is_changing: bool,
     is_updating: bool,
+    is_installing_warp: bool,
+    is_enabling_warp: bool,
     should_quit: bool,
 }
 
@@ -52,13 +56,15 @@ impl AppState {
             ip: "Loading...".to_string(),
             warp: "Checking...".to_string(),
             status: "Ready".to_string(),
-            message: "Keys: c change | a auto | r refresh | u update | type seconds + s save | ? help | q quit".to_string(),
+            message: "Keys: c change | a auto | r refresh | u update | e enable WARP | i install WARP | type seconds + s save | ? help | q quit".to_string(),
             auto_on: false,
             interval_secs: interval,
             seconds_left: interval,
             interval_input: interval.to_string(),
             is_changing: false,
             is_updating: false,
+            is_installing_warp: false,
+            is_enabling_warp: false,
             should_quit: false,
         }
     }
@@ -151,13 +157,27 @@ fn run_loop(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>) -> Result<(),
                     app.status = format!("Update failed: {e}");
                     app.message = app.status.clone();
                 }
+                Msg::ActionDone(msg) => {
+                    app.is_installing_warp = false;
+                    app.is_enabling_warp = false;
+                    app.status = "Done".to_string();
+                    app.message = msg;
+                    app.warp = core::warp_status();
+                }
+                Msg::ActionError(e) => {
+                    app.is_installing_warp = false;
+                    app.is_enabling_warp = false;
+                    app.status = "Action failed".to_string();
+                    app.message = e;
+                    app.warp = core::warp_status();
+                }
             }
         }
 
         // 1-second countdown tick
         if last_second.elapsed() >= Duration::from_secs(1) {
             last_second = Instant::now();
-            if app.auto_on && !app.is_changing && !app.is_updating {
+            if app.auto_on && !app.is_changing && !app.is_updating && !app.is_installing_warp && !app.is_enabling_warp {
                 if app.seconds_left == 0 {
                     app.seconds_left = app.interval_secs.max(1);
                     start_rotation(&mut app, tx.clone(), true);
@@ -177,19 +197,29 @@ fn run_loop(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>) -> Result<(),
                             app.should_quit = true;
                         }
                         KeyCode::Char('r') => {
-                            if !app.is_changing && !app.is_updating {
+                            if !app.is_changing && !app.is_updating && !app.is_installing_warp && !app.is_enabling_warp {
                                 app.status = "Refreshing...".to_string();
                                 spawn_refresh(tx.clone(), app.config.proxy.clone());
                             }
                         }
                         KeyCode::Char('c') => {
-                            if !app.is_changing && !app.is_updating {
+                            if !app.is_changing && !app.is_updating && !app.is_installing_warp && !app.is_enabling_warp {
                                 start_rotation(&mut app, tx.clone(), false);
                             }
                         }
                         KeyCode::Char('u') => {
-                            if !app.is_updating {
+                            if !app.is_updating && !app.is_installing_warp && !app.is_enabling_warp {
                                 start_update(&mut app, tx.clone());
+                            }
+                        }
+                        KeyCode::Char('e') => {
+                            if !app.is_updating && !app.is_changing && !app.is_installing_warp && !app.is_enabling_warp {
+                                start_enable_warp(&mut app, tx.clone());
+                            }
+                        }
+                        KeyCode::Char('i') => {
+                            if !app.is_updating && !app.is_changing && !app.is_installing_warp && !app.is_enabling_warp {
+                                start_install_warp(&mut app, tx.clone());
                             }
                         }
                         KeyCode::Char('a') => {
@@ -249,7 +279,7 @@ fn run_loop(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>) -> Result<(),
                             }
                         }
                         KeyCode::Char('?') => {
-                            app.message = "c=change IP  a=toggle auto  r=refresh  u=update  0-9=type interval  Enter=apply  s=save config  q=quit".to_string();
+                            app.message = "c=change  a=auto  r=refresh  u=update  e=enable WARP  i=install WARP  Enter=apply interval  s=save  q=quit".to_string();
                         }
                         _ => {}
                     }
@@ -289,7 +319,7 @@ fn spawn_refresh(tx: mpsc::Sender<Msg>, proxy: String) {
 }
 
 fn start_update(app: &mut AppState, tx: mpsc::Sender<Msg>) {
-    if app.is_updating {
+    if app.is_updating || app.is_installing_warp || app.is_enabling_warp {
         return;
     }
     app.is_updating = true;
@@ -307,8 +337,38 @@ fn start_update(app: &mut AppState, tx: mpsc::Sender<Msg>) {
     });
 }
 
+fn start_enable_warp(app: &mut AppState, tx: mpsc::Sender<Msg>) {
+    if app.is_updating || app.is_changing || app.is_installing_warp || app.is_enabling_warp {
+        return;
+    }
+    app.is_enabling_warp = true;
+    app.status = "Enabling WARP service...".to_string();
+    app.message = "Running: systemctl enable --now warp-svc".to_string();
+    thread::spawn(move || {
+        match core::enable_warp_service() {
+            Ok(msg) => { let _ = tx.send(Msg::ActionDone(msg)); }
+            Err(e) => { let _ = tx.send(Msg::ActionError(e)); }
+        }
+    });
+}
+
+fn start_install_warp(app: &mut AppState, tx: mpsc::Sender<Msg>) {
+    if app.is_updating || app.is_changing || app.is_installing_warp || app.is_enabling_warp {
+        return;
+    }
+    app.is_installing_warp = true;
+    app.status = "Installing Cloudflare WARP...".to_string();
+    app.message = "Installing WARP (admin prompt may appear)...".to_string();
+    thread::spawn(move || {
+        match core::install_warp() {
+            Ok(msg) => { let _ = tx.send(Msg::ActionDone(msg)); }
+            Err(e) => { let _ = tx.send(Msg::ActionError(e)); }
+        }
+    });
+}
+
 fn start_rotation(app: &mut AppState, tx: mpsc::Sender<Msg>, from_auto: bool) {
-    if app.is_changing || app.is_updating {
+    if app.is_changing || app.is_updating || app.is_installing_warp || app.is_enabling_warp {
         return;
     }
     app.is_changing = true;
@@ -399,7 +459,13 @@ fn ui(f: &mut Frame, app: &AppState) {
             Span::raw("  (type digits, Enter apply, s save)"),
         ]),
         Line::from(vec![Span::styled("Countdown:   ", Style::default().fg(Color::Gray)), Span::styled(countdown, Style::default().fg(Color::Magenta))]),
-        Line::from(vec![Span::styled("Busy:        ", Style::default().fg(Color::Gray)), Span::raw(if app.is_changing { "rotating" } else if app.is_updating { "updating" } else { "no" })]),
+        Line::from(vec![Span::styled("Busy:        ", Style::default().fg(Color::Gray)), Span::raw(
+            if app.is_changing { "rotating" }
+            else if app.is_updating { "updating" }
+            else if app.is_installing_warp { "installing WARP" }
+            else if app.is_enabling_warp { "enabling WARP" }
+            else { "no" }
+        )]),
     ])
     .block(Block::default().borders(Borders::ALL).title(" Auto Rotation "));
     f.render_widget(controls, chunks[2]);
@@ -426,6 +492,8 @@ fn ui(f: &mut Frame, app: &AppState) {
         Line::from("a  Toggle auto-rotate (immediate rotation when turned on)"),
         Line::from("r  Refresh current IP / WARP status"),
         Line::from("u  Check & install latest update (GitHub release)"),
+        Line::from("e  Enable WARP service (systemctl enable --now warp-svc)"),
+        Line::from("i  Install Cloudflare WARP + configure proxy (127.0.0.1:40000)"),
         Line::from("0-9 + Enter  Set interval seconds   |   s  Save interval to config"),
         Line::from("q / Esc  Quit"),
         Line::from(""),

@@ -224,6 +224,8 @@ If no command is provided, the **TUI dashboard** opens.
 | `warp-ip-rotator config` | View or update saved config |
 | `warp-ip-rotator update` | Check for updates and install latest GitHub release |
 | `warp-ip-rotator update --check` | Check only (no install) |
+| `warp-ip-rotator enable-warp` | Enable/start WARP service (`systemctl enable --now warp-svc`) |
+| `warp-ip-rotator install-warp` | Install Cloudflare WARP (apt), register, and configure proxy mode `127.0.0.1:40000` |
 
 ### CLI examples
 
@@ -261,6 +263,10 @@ warp-ip-rotator stop
 # Check/install updates
 warp-ip-rotator update --check
 warp-ip-rotator update
+
+# Enable / install WARP
+warp-ip-rotator enable-warp
+warp-ip-rotator install-warp
 ```
 
 ### Config commands
@@ -294,6 +300,8 @@ warp-ip-rotator
 - `a` — Toggle auto-rotate (when enabled, it starts an immediate rotation)
 - `r` — Refresh current IP / WARP status
 - `u` — Check and install latest update
+- `e` — Enable WARP service (`warp-svc`)
+- `i` — Install Cloudflare WARP + configure proxy mode
 - `0-9` — Type interval (seconds)
 - `Enter` — Apply typed interval
 - `s` — Save interval to config
@@ -323,6 +331,7 @@ warp-ip-rotator gui
 - **Auto Rotate** toggle (ON/OFF, color/state changes)
 - **Interval input (seconds)** + countdown label
 - **Update** button (checks GitHub releases and installs latest update)
+- **Enable WARP** / **Install WARP** buttons (service enable + full install/setup)
 - **Status text** (ready / changing / success / unchanged / errors)
 - **Window controls**: minimize, maximize/zoom, close
 - **Draggable** custom titlebar area
